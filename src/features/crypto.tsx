@@ -6,6 +6,9 @@ import { clearCryptoHistory, loadCryptoHistory, loadCryptoWorkflow, saveCryptoWo
 import { type Product } from '../types'
 import { RefreshButton } from './shared'
 
+type CryptoTab = 'workflow' | 'inspect' | 'drive'
+
+
 export function createEmptyCryptoWorkflow(): CryptoWorkflowSnapshot {
   const now = new Date().toISOString()
   return {
