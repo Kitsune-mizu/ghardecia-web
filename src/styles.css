@@ -6146,3 +6146,71 @@ button:focus-visible {
 }
 /* === GHARDECIA FLAT COLOR-ONLY BUTTON INTERACTIONS V1 END === */
 
+/* === GHARDECIA TEXT BUTTON HOVER CLARITY V1 START === */
+/* Text-only actions need a visible cue beyond a subtle color shift. */
+.nav-link:hover:not(:disabled)::after,
+.nav-link:focus-visible::after {
+  width: 100%;
+  background: currentColor;
+}
+
+.nav-link:hover:not(:disabled),
+.nav-link:focus-visible {
+  color: #5f3e2b;
+}
+
+.product-bottom button:hover:not(:disabled),
+.catalog-bottom button:hover:not(:disabled),
+.text-link:hover,
+.product-title-button:hover h3,
+.footer-links button:hover:not(:disabled),
+.admin-shortcut-card > button:hover strong,
+.input-with-icon button:hover:not(:disabled),
+.auth-standalone-shell .auth-form .input-with-icon button:hover:not(:disabled),
+.table-order-id-btn:hover,
+.customer-order-id-btn:hover,
+.customer-more-items:hover {
+  color: #5f3e2b;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: auto;
+}
+
+/* Keep footer links readable against the dark footer surface. */
+.footer-links button:hover:not(:disabled),
+.footer-links button:focus-visible {
+  color: #ffe2bf;
+}
+
+/* Inline actions remain still; the underline is the only added motion cue. */
+.product-bottom button:hover:not(:disabled) {
+  gap: 6px;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
+.product-title-button:hover h3 {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Button-shaped controls retain their soft filled hover state, not text decoration. */
+.button-primary:hover:not(:disabled),
+.button-outline:hover:not(:disabled),
+.login-button:hover:not(:disabled),
+.icon-button:hover:not(:disabled),
+.quick-add:hover:not(:disabled),
+.category-chip:hover:not(:disabled),
+.catalog-sort-option:hover:not(:disabled),
+.order-action-btn:hover:not(:disabled),
+.customer-detail-btn:hover:not(:disabled),
+.customer-filter-pill:hover:not(:disabled),
+.crypto-segmented button:hover:not(:disabled) {
+  text-decoration: none;
+}
+/* === GHARDECIA TEXT BUTTON HOVER CLARITY V1 END === */
+
