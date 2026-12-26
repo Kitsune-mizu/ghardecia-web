@@ -7,3 +7,5 @@ dist
 
 # Supabase local generated files and secrets
 supabase/.temp/
+supabase/functions/*/.env
+supabase/functions/.env

@@ -35,3 +35,6 @@ enabled = false
 [local_smtp]
 enabled = true
 port = 54334
+
+[functions.media-assets]
+verify_jwt = false
