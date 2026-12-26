@@ -12,6 +12,8 @@ import { slugify } from '../lib/slugify'
 import type { ToastState } from '../app-types'
 import { categories } from '../constants'
 
+let cachedAdminOrders: Order[] | null = null
+
 export function AdminPage({ products, reloadProducts, notify }: { products: Product[]; reloadProducts: () => Promise<void>; notify: (message: string, tone?: NonNullable<ToastState>['tone']) => void }) {
   const [tab, setTab] = useState<'overview' | 'products' | 'orders' | 'crypto'>(() => {
     if (typeof window === 'undefined') return 'overview'
@@ -32,7 +34,7 @@ export function AdminPage({ products, reloadProducts, notify }: { products: Prod
       // Abaikan jika sessionStorage dibatasi
     }
   }, [tab])
-  const [orders, setOrders] = useState<Order[]>([])
+  const [orders, setOrders] = useState<Order[]>(() => cachedAdminOrders ?? [])
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -44,10 +46,27 @@ export function AdminPage({ products, reloadProducts, notify }: { products: Prod
 
   const loadOrders = useCallback(async () => {
     setOrdersLoading(true)
-    const { data, error } = await supabase.from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(100)
-    if (error) notify(error.message, 'error')
-    setOrders((data ?? []) as Order[])
-    setOrdersLoading(false)
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*, order_items(*)')
+        .order('created_at', { ascending: false })
+        .limit(100)
+
+      if (error) {
+        // Retain the last successful snapshot if a temporary request fails.
+        notify(error.message, 'error')
+        return
+      }
+
+      const nextOrders = (data ?? []) as Order[]
+      cachedAdminOrders = nextOrders
+      setOrders(nextOrders)
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Gagal memuat data pesanan.', 'error')
+    } finally {
+      setOrdersLoading(false)
+    }
   }, [notify])
   useEffect(() => { if (tab === 'overview' || tab === 'orders') void loadOrders() }, [tab, loadOrders])
 

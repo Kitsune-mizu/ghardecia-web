@@ -633,7 +633,7 @@ function App() {
         )}
         {page === 'orders' && session && !isAdmin && <OrdersPage notify={notify} userId={session.user.id} onExplore={() => navigateToSection('catalog')} />}
         {page === 'admin' && isAdmin && <AdminPage products={products} reloadProducts={loadProducts} notify={notify} />}
-        {isAdminPreview && <AdminProductsPreviewPage products={products} loading={productsLoading} onReload={loadProducts} onBackToAdmin={() => setPage('admin')} />}
+        {isAdminPreview && <AdminProductsPreviewPage products={products} loading={productsLoading} onReload={loadProducts} />}
       </main>
 
       {!hideSiteChrome && (

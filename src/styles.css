@@ -6214,3 +6214,65 @@ button:focus-visible {
 }
 /* === GHARDECIA TEXT BUTTON HOVER CLARITY V1 END === */
 
+/* === GHARDECIA LOGIN BUTTON STABILITY V1 START === */
+/* Stabilize every login control and remove conflicting legacy hover transforms. */
+.auth-standalone-shell button,
+.auth-standalone-shell button:hover:not(:disabled),
+.auth-standalone-shell button:active:not(:disabled) {
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+  transition:
+    color 180ms var(--ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 180ms var(--ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color 180ms var(--ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 180ms var(--ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)) !important;
+}
+
+.auth-standalone-shell .auth-submit,
+.auth-standalone-shell .auth-submit:hover:not(:disabled),
+.auth-standalone-shell .auth-submit:active:not(:disabled) {
+  background: #875b42 !important;
+  border: 1px solid #875b42 !important;
+  color: #fffaf4 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.auth-standalone-shell .auth-submit:hover:not(:disabled),
+.auth-standalone-shell .auth-submit:active:not(:disabled) {
+  background: #65432f !important;
+  border-color: #65432f !important;
+}
+
+.auth-standalone-shell .auth-submit:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+
+.auth-standalone-shell .auth-standalone-back:hover,
+.auth-standalone-shell .demo-toggle:hover,
+.auth-standalone-shell .demo-accounts > button:hover,
+.auth-standalone-shell .auth-form .input-with-icon button:hover:not(:disabled) {
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.auth-standalone-shell .auth-standalone-back:hover svg {
+  transform: none !important;
+}
+
+.auth-standalone-shell .demo-accounts > button:hover {
+  border-color: #c8b29b;
+  background: #f5eee4;
+}
+
+.auth-standalone-shell button:focus-visible {
+  outline: 2px solid rgba(135, 91, 66, .48);
+  outline-offset: 3px;
+}
+
+.auth-standalone-shell .auth-form .input-with-icon button:focus-visible {
+  outline-offset: 1px;
+}
+/* === GHARDECIA LOGIN BUTTON STABILITY V1 END === */

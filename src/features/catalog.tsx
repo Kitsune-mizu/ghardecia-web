@@ -331,11 +331,10 @@ export function CatalogSortDropdown({ value, onChange }: {
 
 type AdminPreviewStatus = 'all' | 'visible' | 'hidden' | 'empty'
 
-export function AdminProductsPreviewPage({ products, loading, onReload, onBackToAdmin }: {
+export function AdminProductsPreviewPage({ products, loading, onReload }: {
   products: Product[]
   loading: boolean
   onReload: () => Promise<void>
-  onBackToAdmin: () => void
 }) {
   const [selectedCategory, setSelectedCategory] = useState('Semua')
   const [statusFilter, setStatusFilter] = useState<AdminPreviewStatus>('all')
@@ -391,9 +390,6 @@ export function AdminProductsPreviewPage({ products, loading, onReload, onBackTo
         </div>
         <div className="admin-preview-head-actions">
           <RefreshButton onClick={onReload} loading={loading} label="Refresh" />
-          <button type="button" className="button-outline" onClick={onBackToAdmin}>
-            <ShieldCheck size={15} /> Dashboard admin
-          </button>
         </div>
       </div>
 
