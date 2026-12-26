@@ -37,6 +37,56 @@ export async function uploadProtectedImage(file: File, filename: string): Promis
   return ensureSuccess(data as { asset: ProtectedImageAsset } | null, error)
 }
 
+
+async function adminFunctionRequest(form: FormData): Promise<Response> {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new Error('Sesi admin berakhir. Silakan login kembali.')
+  const response = await fetch(functionUrl, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, apikey: publicKey },
+    body: form,
+  })
+  if (!response.ok) {
+    let message = 'Permintaan media gagal (' + response.status + ').'
+    try {
+      const body = await response.clone().json() as { error?: string; message?: string }
+      message = body.error || body.message || message
+    } catch { /* keep the HTTP fallback */ }
+    throw new Error(message)
+  }
+  return response
+}
+
+export async function encryptProtectedImage(file: Blob, filename: string): Promise<Blob> {
+  const form = new FormData()
+  form.set('action', 'encrypt')
+  form.set('filename', filename)
+  form.set('file', new File([file], filename, { type: 'image/png' }))
+  const response = await adminFunctionRequest(form)
+  return response.blob()
+}
+
+export async function storeEncryptedImage(encrypted: Blob, filename: string): Promise<{ asset: ProtectedImageAsset }> {
+  const form = new FormData()
+  form.set('action', 'store')
+  form.set('filename', filename)
+  form.set('file', new File([encrypted], filename + '.enc', { type: 'application/octet-stream' }))
+  const response = await adminFunctionRequest(form)
+  return response.json() as Promise<{ asset: ProtectedImageAsset }>
+}
+
+export async function decryptEncryptedImage(file: File): Promise<{ blob: Blob; filename: string }> {
+  const form = new FormData()
+  form.set('action', 'decrypt')
+  form.set('file', file, file.name)
+  const response = await adminFunctionRequest(form)
+  const encodedName = response.headers.get('X-Original-Filename') ?? ''
+  let filename = 'decrypted-image.png'
+  try { if (encodedName) filename = decodeURIComponent(encodedName) } catch { /* use fallback */ }
+  return { blob: await response.blob(), filename }
+}
+
 export async function listProtectedImages(): Promise<ProtectedImageAsset[]> {
   const { data, error } = await supabase.functions.invoke('media-assets', { body: { action: 'list' } })
   const result = await ensureSuccess(data as { assets: ProtectedImageAsset[] } | null, error)
