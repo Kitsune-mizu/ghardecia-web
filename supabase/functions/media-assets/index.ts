@@ -361,7 +361,7 @@ async function handlePost(request: Request): Promise<Response> {
           ...corsHeaders,
           'Content-Type': decrypted.mime_type,
           'Content-Length': String(decrypted.image.length),
-          'Content-Disposition': 'attachment; filename*=UTF-8\\'\\'' + encodeURIComponent(decrypted.filename),
+          'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(decrypted.filename),
           'X-Original-Filename': encodeURIComponent(decrypted.filename),
           'Cache-Control': 'private, no-store',
           'X-Content-Type-Options': 'nosniff',
