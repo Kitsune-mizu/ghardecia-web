@@ -37,3 +37,16 @@ npm run dev
 Role	Email	Password
 Admin	admin@ghardecia.test	BakeryAdmin!2026
 Customer	customer@ghardecia.test	BakeryUser!2026
+
+
+untuk menjalankan ulang di powershell kalau terjadi error:
+$supabase = Join-Path $env:USERPROFILE "scoop\shims\supabase.exe"
+& $supabase --version
+& $supabase stop
+& $supabase start
+& $supabase status
+
+simple:
+$supabase = Join-Path $env:USERPROFILE "scoop\shims\supabase.exe"
+cd A:\ghardecia-bakery
+& $supabase start
