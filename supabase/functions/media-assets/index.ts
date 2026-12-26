@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.90.0'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -157,47 +157,71 @@ async function decryptImage(envelope: Uint8Array): Promise<{ filename: string; m
 
 async function driveAccessToken(): Promise<string> {
   if (cachedDriveToken && Date.now() < cachedDriveTokenExpiry - 60_000) return cachedDriveToken
-  const rawAccount = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_JSON')
-  if (!rawAccount) throw new HttpError(503, 'GOOGLE_SERVICE_ACCOUNT_JSON belum dikonfigurasi di server.')
-  let account: { client_email?: string; private_key?: string }
-  try { account = JSON.parse(rawAccount) } catch { throw new HttpError(500, 'GOOGLE_SERVICE_ACCOUNT_JSON bukan JSON yang valid.') }
-  if (!account.client_email || !account.private_key) throw new HttpError(500, 'Service account tidak memiliki client_email/private_key.')
 
-  const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '')
-  const pkcs8 = base64ToBytes(pem)
-  const privateKey = await crypto.subtle.importKey(
-    'pkcs8',
-    toArrayBuffer(pkcs8),
-    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  )
-  const now = Math.floor(Date.now() / 1000)
-  const header = base64Url(encoder.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })))
-  const claims = base64Url(encoder.encode(JSON.stringify({
-    iss: account.client_email,
-    scope: 'https://www.googleapis.com/auth/drive.file',
-    aud: 'https://oauth2.googleapis.com/token',
-    iat: now,
-    exp: now + 3600,
-  })))
-  const unsigned = `${header}.${claims}`
-  const signature = new Uint8Array(await crypto.subtle.sign(
-    'RSASSA-PKCS1-v1_5',
-    privateKey,
-    toArrayBuffer(encoder.encode(unsigned)),
-  ))
-  const assertion = `${unsigned}.${base64Url(signature)}`
+  const rawAccount = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_JSON')
+  if (rawAccount) {
+    let account: { client_email?: string; private_key?: string }
+    try { account = JSON.parse(rawAccount) } catch { throw new HttpError(500, 'GOOGLE_SERVICE_ACCOUNT_JSON bukan JSON yang valid.') }
+    if (!account.client_email || !account.private_key) throw new HttpError(500, 'Service account tidak memiliki client_email/private_key.')
+
+    const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '')
+    const pkcs8 = base64ToBytes(pem)
+    const privateKey = await crypto.subtle.importKey(
+      'pkcs8',
+      toArrayBuffer(pkcs8),
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['sign'],
+    )
+    const now = Math.floor(Date.now() / 1000)
+    const header = base64Url(encoder.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })))
+    const claims = base64Url(encoder.encode(JSON.stringify({
+      iss: account.client_email,
+      scope: 'https://www.googleapis.com/auth/drive',
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: now,
+      exp: now + 3600,
+    })))
+    const unsigned = `${header}.${claims}`
+    const signature = new Uint8Array(await crypto.subtle.sign(
+      'RSASSA-PKCS1-v1_5',
+      privateKey,
+      toArrayBuffer(encoder.encode(unsigned)),
+    ))
+    const assertion = `${unsigned}.${base64Url(signature)}`
+    const response = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+      }),
+    })
+    const result = await response.json()
+    if (!response.ok || !result.access_token) throw new HttpError(502, 'Google OAuth gagal memberikan access token untuk Service Account.')
+    cachedDriveToken = result.access_token as string
+    cachedDriveTokenExpiry = Date.now() + Number(result.expires_in ?? 3600) * 1000
+    return cachedDriveToken
+  }
+
+  const clientId = Deno.env.get('GOOGLE_CLIENT_ID')
+  const clientSecret = Deno.env.get('GOOGLE_CLIENT_SECRET')
+  const refreshToken = Deno.env.get('GOOGLE_REFRESH_TOKEN')
+  if (!clientId || !clientSecret || !refreshToken) {
+    throw new HttpError(503, 'Konfigurasi Google Drive belum lengkap. Atur OAuth Client ID/Secret/Refresh Token atau Service Account untuk Shared Drive.')
+  }
   const response = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion,
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token',
     }),
   })
   const result = await response.json()
-  if (!response.ok || !result.access_token) throw new HttpError(502, 'Google Drive gagal memberikan access token.')
+  if (!response.ok || !result.access_token) throw new HttpError(502, 'Google OAuth gagal memperbarui akses Drive. Periksa refresh token dan izin OAuth.')
   cachedDriveToken = result.access_token as string
   cachedDriveTokenExpiry = Date.now() + Number(result.expires_in ?? 3600) * 1000
   return cachedDriveToken
