@@ -6082,3 +6082,67 @@ html {
 }
 /* === GHARDECIA HEADER NAVIGATION STABILITY V2 END === */
 
+/* === GHARDECIA FLAT COLOR-ONLY BUTTON INTERACTIONS V1 START === */
+/* All native buttons use a calm, consistent color-only interaction. */
+button {
+  box-shadow: none !important;
+  transition-property: color, background-color, border-color, opacity !important;
+  transition-duration: 180ms !important;
+  transition-timing-function: var(--ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)) !important;
+}
+
+button:not(:disabled):hover,
+button:not(:disabled):active {
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+/* Keep icons and inner labels still; refresh loading animation remains functional. */
+button:not(.refresh-button):hover *,
+button:not(.refresh-button):active * {
+  transform: none !important;
+}
+
+.refresh-button:not(.is-refreshing):hover .refresh-icon-wrap {
+  transform: none !important;
+}
+
+/* A color-only hover must not shift inline actions or draw animated underlines. */
+.product-bottom button:hover:not(:disabled) {
+  gap: 6px;
+  color: var(--brown-dark);
+}
+
+.nav-link:hover:not(.active)::after {
+  width: 0;
+}
+
+.text-link:hover {
+  color: var(--brown-dark);
+  text-decoration: none;
+}
+
+/* Keep selected states clear without a permanent button shadow. */
+.category-chip.selected,
+.quick-add,
+.admin-nav.active,
+.auth-standalone-back,
+.auth-standalone-shell .auth-submit,
+.crypto-tool-tab.active {
+  box-shadow: none !important;
+}
+
+/* Keyboard focus remains visible and separate from pointer hover. */
+button:focus-visible {
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  button svg {
+    transition-duration: 0.01ms !important;
+  }
+}
+/* === GHARDECIA FLAT COLOR-ONLY BUTTON INTERACTIONS V1 END === */
+
