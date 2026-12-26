@@ -83,8 +83,6 @@ function App() {
   const [scrolled, setScrolled] = useState(false)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const pendingScrollRef = useRef<string | null>(null)
-  const scrollRequestRef = useRef(0)
-  const scrollCorrectionFrameRef = useRef<number | null>(null)
   const prevPageRef = useRef<Page>('shop')
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -272,12 +270,6 @@ function App() {
   }
 
   const scrollToTop = useCallback(() => {
-    scrollRequestRef.current += 1
-    if (scrollCorrectionFrameRef.current !== null) {
-      window.cancelAnimationFrame(scrollCorrectionFrameRef.current)
-      scrollCorrectionFrameRef.current = null
-    }
-
     if (lenis) {
       // Stop any in-flight anchor animation before starting a new destination.
       lenis.reset()
@@ -291,28 +283,12 @@ function App() {
     const target = document.getElementById(id)
     if (!target) return
 
-    const requestId = ++scrollRequestRef.current
-    if (scrollCorrectionFrameRef.current !== null) {
-      window.cancelAnimationFrame(scrollCorrectionFrameRef.current)
-      scrollCorrectionFrameRef.current = null
-    }
-
     if (lenis) {
-      // Lenis already applies the root element's CSS scroll-padding-top.
-      // Do not pass the header offset again or the destination is shifted twice.
+      // Use the root scroll-padding once; avoid a second corrective jump at the end.
       lenis.reset()
       lenis.scrollTo(target, {
-        duration: 0.85,
+        duration: 0.78,
         easing: (progress) => 1 - Math.pow(1 - progress, 4),
-        onComplete: () => {
-          if (requestId !== scrollRequestRef.current) return
-          // Re-measure after reveal/header transitions so the section lands exactly.
-          scrollCorrectionFrameRef.current = window.requestAnimationFrame(() => {
-            scrollCorrectionFrameRef.current = null
-            if (requestId !== scrollRequestRef.current || !target.isConnected) return
-            lenis.scrollTo(target, { immediate: true })
-          })
-        },
       })
       return
     }
@@ -327,11 +303,6 @@ function App() {
   const navigateToSection = useCallback((id: string) => {
     setMobileMenuOpen(false)
     if (page !== 'shop') {
-      scrollRequestRef.current += 1
-      if (scrollCorrectionFrameRef.current !== null) {
-        window.cancelAnimationFrame(scrollCorrectionFrameRef.current)
-        scrollCorrectionFrameRef.current = null
-      }
       lenis?.reset()
       pendingScrollRef.current = id
       setPage('shop')
@@ -400,11 +371,6 @@ function App() {
       }
     }
     if (changed) {
-      scrollRequestRef.current += 1
-      if (scrollCorrectionFrameRef.current !== null) {
-        window.cancelAnimationFrame(scrollCorrectionFrameRef.current)
-        scrollCorrectionFrameRef.current = null
-      }
       if (lenis) {
         // A route change must not inherit a scroll animation from the previous page.
         lenis.reset()

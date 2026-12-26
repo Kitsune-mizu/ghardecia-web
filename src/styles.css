@@ -5954,7 +5954,18 @@ button svg {
 
 /* === GHARDECIA HEADER NAVIGATION STABILITY V2 START === */
 html {
-  scroll-padding-top: calc(var(--header-h, 64px) + 12px);
+  scroll-padding-top: calc(var(--header-h, 64px) + 6px);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --header-h: 68px;
+  }
+}
+
+/* The story is a scroll destination: keep its box stationary while fading in. */
+.story-section.reveal {
+  transform: none;
 }
 
 .header-inner,
