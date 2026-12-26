@@ -222,6 +222,107 @@ export async function compareImageQuality(originalBlob: Blob, resultBlob: Blob):
   }
 }
 
+export interface ImageDifferenceViews {
+  mask: Blob
+  overlay: Blob
+  width: number
+  height: number
+  changedPixels: number
+  totalPixels: number
+  changedPercent: number
+}
+
+function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob)
+      else reject(new Error('Gagal membuat citra visualisasi perbedaan.'))
+    }, 'image/png')
+  })
+}
+
+/**
+ * Builds two visual aids from exact RGB pixel differences:
+ * - mask: black means unchanged, white means at least one changed RGB channel.
+ * - overlay: keeps the result image and paints changed pixels solid red.
+ *
+ * This intentionally marks changed pixels, not rectangular areas. LSB changes
+ * are typically sparse and dispersed, so region boxes could imply false blocks.
+ */
+export async function createImageDifferenceViews(
+  originalBlob: Blob,
+  resultBlob: Blob,
+): Promise<ImageDifferenceViews> {
+  const [original, result] = await Promise.all([
+    imagePixels(originalBlob),
+    imagePixels(resultBlob),
+  ])
+  const width = original.canvas.width
+  const height = original.canvas.height
+  if (width !== result.canvas.width || height !== result.canvas.height) {
+    throw new Error('Peta perbedaan membutuhkan dua gambar dengan resolusi yang sama.')
+  }
+
+  const maskCanvas = document.createElement('canvas')
+  maskCanvas.width = width
+  maskCanvas.height = height
+  const maskContext = maskCanvas.getContext('2d', { willReadFrequently: true })
+  if (!maskContext) throw new Error('Canvas untuk peta perbedaan tidak tersedia.')
+
+  const mask = maskContext.createImageData(width, height)
+  const overlay = result.image.data.slice()
+  let changedPixels = 0
+  const totalPixels = width * height
+
+  for (let index = 0; index < result.image.data.length; index += 4) {
+    const changed =
+      original.image.data[index] !== result.image.data[index] ||
+      original.image.data[index + 1] !== result.image.data[index + 1] ||
+      original.image.data[index + 2] !== result.image.data[index + 2]
+
+    if (changed) {
+      changedPixels += 1
+      mask.data[index] = 255
+      mask.data[index + 1] = 255
+      mask.data[index + 2] = 255
+      mask.data[index + 3] = 255
+
+      overlay[index] = 255
+      overlay[index + 1] = 36
+      overlay[index + 2] = 36
+      overlay[index + 3] = 255
+    } else {
+      mask.data[index] = 0
+      mask.data[index + 1] = 0
+      mask.data[index + 2] = 0
+      mask.data[index + 3] = 255
+    }
+  }
+
+  maskContext.putImageData(mask, 0, 0)
+  const overlayCanvas = document.createElement('canvas')
+  overlayCanvas.width = width
+  overlayCanvas.height = height
+  const overlayContext = overlayCanvas.getContext('2d', { willReadFrequently: true })
+  if (!overlayContext) throw new Error('Canvas overlay perbedaan tidak tersedia.')
+  const overlayImage = new ImageData(overlay, width, height)
+  overlayContext.putImageData(overlayImage, 0, 0)
+
+  const [maskBlob, overlayBlob] = await Promise.all([
+    canvasBlob(maskCanvas),
+    canvasBlob(overlayCanvas),
+  ])
+  return {
+    mask: maskBlob,
+    overlay: overlayBlob,
+    width,
+    height,
+    changedPixels,
+    totalPixels,
+    changedPercent: totalPixels ? (changedPixels / totalPixels) * 100 : 0,
+  }
+}
+
 export interface PngTextMetadata {
   title?: string
   description?: string
