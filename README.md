@@ -127,6 +127,7 @@ src/
     supabase.ts           # Supabase client
     crypto.ts             # SHA-256 dan avalanche effect
     crypto-suite.ts       # Caesar, Vigenere, AES-256-GCM, LSB
+    vite-env.d.ts         # Tipe import.meta.env dari Vite
     format.ts             # format Rupiah dan tanggal
 supabase/
   config.toml             # konfigurasi local Supabase

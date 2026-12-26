@@ -35,6 +35,12 @@ function fromBase64(value: string): Uint8Array {
   return Uint8Array.from(atob(value), (character) => character.charCodeAt(0))
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength)
+  new Uint8Array(buffer).set(bytes)
+  return buffer
+}
+
 interface AesPayload {
   version: 1
   algorithm: 'AES-256-GCM'
@@ -68,9 +74,9 @@ export async function decryptAesGcm(payloadText: string, passphrase: string): Pr
   const salt = fromBase64(payload.salt), iv = fromBase64(payload.iv), ciphertext = fromBase64(payload.ciphertext)
   if (salt.length !== 16 || iv.length !== 12 || ciphertext.length < 16) throw new Error('Payload AES rusak.')
   const material = await crypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, ['deriveKey'])
-  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: payload.iterations, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: toArrayBuffer(salt), iterations: payload.iterations, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
   try {
-    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, ciphertext)
+    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: toArrayBuffer(iv), tagLength: 128 }, key, toArrayBuffer(ciphertext))
     return new TextDecoder('utf-8', { fatal: true }).decode(plaintext)
   } catch { throw new Error('Dekripsi gagal. Passphrase salah atau payload telah diubah.') }
 }
