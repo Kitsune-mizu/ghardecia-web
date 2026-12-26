@@ -4,6 +4,7 @@ const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Expose-Headers': 'X-Original-Filename, X-Encrypted-Size, Content-Disposition',
 }
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
@@ -324,28 +325,110 @@ async function handlePost(request: Request): Promise<Response> {
   if (contentType.includes('multipart/form-data')) {
     const user = await requireAdmin(request)
     const form = await request.formData()
+    const action = String(form.get('action') ?? 'upload')
     const file = form.get('file')
-    const filename = String(form.get('filename') ?? '')
-    if (!(file instanceof File) || !filename.trim()) throw new HttpError(400, 'File dan nama file wajib dikirim.')
-    if (file.type !== 'image/png') throw new HttpError(415, 'File hasil watermark harus PNG.')
-    if (file.size < 1 || file.size > MAX_IMAGE_BYTES) throw new HttpError(413, 'Ukuran gambar maksimal 25 MB.')
-    const assetId = crypto.randomUUID()
-    const encrypted = await encryptImage(file, filename.slice(0, 240))
-    const driveFileId = await driveUpload(assetId, encrypted)
-    const filenameCiphertext = await encryptFilename(filename.slice(0, 240))
-    const { error } = await adminDb.from('product_image_assets').insert({
-      id: assetId,
-      drive_file_id: driveFileId,
-      filename_ciphertext: filenameCiphertext,
-      mime_type: 'image/png',
-      byte_size: file.size,
-      created_by: user.id,
-    })
-    if (error) {
-      try { await driveDelete(driveFileId) } catch { /* keep the database error as the primary failure */ }
-      throw new HttpError(500, 'File sudah diunggah tetapi metadata gagal disimpan. Periksa log Edge Function.')
+    const filename = String(form.get('filename') ?? '').trim()
+
+    if (action === 'encrypt') {
+      if (!(file instanceof File) || file.type !== 'image/png' || !filename) {
+        throw new HttpError(400, 'Pilih PNG dan nama file asli sebelum enkripsi.')
+      }
+      if (file.size < 1 || file.size > MAX_IMAGE_BYTES) {
+        throw new HttpError(413, 'Ukuran PNG maksimal 25 MB.')
+      }
+      const safeFilename = filename.slice(0, 240)
+      const encrypted = await encryptImage(file, safeFilename)
+      return new Response(toArrayBuffer(encrypted), {
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': String(encrypted.length),
+          'Content-Disposition': 'attachment; filename="encrypted-image.enc"',
+          'X-Encrypted-Size': String(encrypted.length),
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      })
     }
-    return json({ asset: { id: assetId, filename, mime_type: 'image/png', byte_size: file.size, created_at: new Date().toISOString() } }, 201)
+
+    if (action === 'decrypt') {
+      if (!(file instanceof File) || file.size < 32 || file.size > MAX_IMAGE_BYTES + 1024) {
+        throw new HttpError(400, 'Pilih file .enc yang valid untuk didekripsi.')
+      }
+      const decrypted = await decryptImage(new Uint8Array(await file.arrayBuffer()))
+      return new Response(toArrayBuffer(decrypted.image), {
+        headers: {
+          ...corsHeaders,
+          'Content-Type': decrypted.mime_type,
+          'Content-Length': String(decrypted.image.length),
+          'Content-Disposition': 'attachment; filename*=UTF-8\\'\\'' + encodeURIComponent(decrypted.filename),
+          'X-Original-Filename': encodeURIComponent(decrypted.filename),
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      })
+    }
+
+    if (action === 'store') {
+      if (!(file instanceof File) || !filename || file.size < 32 || file.size > MAX_IMAGE_BYTES + 1024) {
+        throw new HttpError(400, 'File .enc dan nama file asli wajib diisi.')
+      }
+      const encrypted = new Uint8Array(await file.arrayBuffer())
+      const verified = await decryptImage(encrypted)
+      if (verified.filename !== filename.slice(0, 240)) {
+        throw new HttpError(400, 'Nama file tidak cocok dengan metadata terenkripsi.')
+      }
+      const assetId = crypto.randomUUID()
+      const driveFileId = await driveUpload(assetId, encrypted)
+      const filenameCiphertext = await encryptFilename(verified.filename)
+      const { error } = await adminDb.from('product_image_assets').insert({
+        id: assetId,
+        drive_file_id: driveFileId,
+        filename_ciphertext: filenameCiphertext,
+        mime_type: verified.mime_type,
+        byte_size: verified.image.length,
+        created_by: user.id,
+      })
+      if (error) {
+        try { await driveDelete(driveFileId) } catch { /* keep the database error as the primary failure */ }
+        throw new HttpError(500, 'File sudah diunggah tetapi metadata gagal disimpan. Periksa log Edge Function.')
+      }
+      return json({
+        asset: {
+          id: assetId,
+          filename: verified.filename,
+          mime_type: verified.mime_type,
+          byte_size: verified.image.length,
+          created_at: new Date().toISOString(),
+        },
+      }, 201)
+    }
+
+    // Backward-compatible one-step upload for older clients.
+    if (action === 'upload') {
+      if (!(file instanceof File) || !filename) throw new HttpError(400, 'File dan nama file wajib dikirim.')
+      if (file.type !== 'image/png') throw new HttpError(415, 'File hasil watermark harus PNG.')
+      if (file.size < 1 || file.size > MAX_IMAGE_BYTES) throw new HttpError(413, 'Ukuran gambar maksimal 25 MB.')
+      const assetId = crypto.randomUUID()
+      const encrypted = await encryptImage(file, filename.slice(0, 240))
+      const driveFileId = await driveUpload(assetId, encrypted)
+      const filenameCiphertext = await encryptFilename(filename.slice(0, 240))
+      const { error } = await adminDb.from('product_image_assets').insert({
+        id: assetId,
+        drive_file_id: driveFileId,
+        filename_ciphertext: filenameCiphertext,
+        mime_type: 'image/png',
+        byte_size: file.size,
+        created_by: user.id,
+      })
+      if (error) {
+        try { await driveDelete(driveFileId) } catch { /* keep the database error as the primary failure */ }
+        throw new HttpError(500, 'File sudah diunggah tetapi metadata gagal disimpan. Periksa log Edge Function.')
+      }
+      return json({ asset: { id: assetId, filename, mime_type: 'image/png', byte_size: file.size, created_at: new Date().toISOString() } }, 201)
+    }
+
+    throw new HttpError(400, 'Aksi multipart tidak dikenali.')
   }
 
   const body = await request.json().catch(() => ({}))
