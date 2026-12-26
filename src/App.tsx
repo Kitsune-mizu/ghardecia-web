@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { useLenis } from 'lenis/react'
 import {
-  ArrowRight, ArrowUpRight, Banknote, CakeSlice,
+  ArrowLeft, ArrowRight, ArrowUpRight, Banknote, CakeSlice,
   Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clock3,
   CreditCard, FileCheck2, Heart, Instagram, LoaderCircle, LockKeyhole,
   LogIn, LogOut, Menu, Minus, Package, Plus, Search, ShieldCheck, ShoppingBag,
-  ShoppingBasket, SlidersHorizontal, Sparkles, Star, Store, Trash2, Truck, UserRound,
-  ImagePlus, KeyRound, Download, X, Wheat, type LucideIcon,
+  ArrowUp, ArrowUpDown, RefreshCw, ShoppingBasket, SlidersHorizontal, Sparkles, Star, Store, Trash2, Truck, UserRound,
+  Copy, Eye, MapPin, Phone, ImagePlus, KeyRound, Download, X, Wheat, type LucideIcon,
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { addPngTextMetadata, compareImageQuality, createImageDifferenceViews, embedLsbMessage, extractLsbPayload, readPngTextMetadata, sha256Hex } from './lib/crypto-suite'
@@ -21,17 +23,111 @@ import type { CartLine, Order, OrderStatus, Product, Profile } from './types'
 const categories = ['Semua', 'Roti', 'Pastry', 'Donat', 'Dessert', 'Hampers']
 const deliveryFee = 10_000
 
-type Page = 'shop' | 'login' | 'orders' | 'admin'
+type Page = 'shop' | 'login' | 'orders' | 'admin' | 'admin-products' | 'menu'
 type ToastState = { message: string; tone: 'success' | 'error' | 'info' } | null
 
+const CART_STORAGE_KEY = 'ghardecia_cart_v1'
+
+const HASH_PAGES = ['menu', 'login', 'orders', 'admin', 'admin-products'] as const
+type HashPage = (typeof HASH_PAGES)[number]
+
+function readPageFromHash(): HashPage | null {
+  if (typeof window === 'undefined') return null
+  const matched = HASH_PAGES.find((item) => window.location.hash === `#/${item}`)
+  return matched ?? null
+}
+
+function isHashPage(value: Page): value is HashPage {
+  return (HASH_PAGES as readonly string[]).includes(value)
+}
+
 function App() {
-  const [page, setPage] = useState<Page>('shop')
+  const [page, setPage] = useState<Page>(() => readPageFromHash() ?? 'shop')
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (isHashPage(page)) {
+      const targetHash = `#/${page}`
+      if (window.location.hash !== targetHash) {
+        window.history.pushState(null, '', `${window.location.pathname}${window.location.search}${targetHash}`)
+      }
+    } else if (readPageFromHash() !== null) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+    }
+  }, [page])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const syncFromHash = () => {
+      const hashPage = readPageFromHash()
+      if (hashPage) {
+        setPage(hashPage)
+      } else {
+        setPage((current) => (isHashPage(current) ? 'shop' : current))
+      }
+    }
+    window.addEventListener('hashchange', syncFromHash)
+    window.addEventListener('popstate', syncFromHash)
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash)
+      window.removeEventListener('popstate', syncFromHash)
+    }
+  }, [])
+  const lenis = useLenis()
+  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'name-asc'>('featured')
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
+  const [scrolled, setScrolled] = useState(false)
+  const [showBackToTop, setShowBackToTop] = useState(false)
+  const pendingScrollRef = useRef<string | null>(null)
+  const prevPageRef = useRef<Page>('shop')
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [products, setProducts] = useState<Product[]>([])
   const [productsLoading, setProductsLoading] = useState(true)
-  const [cart, setCart] = useState<CartLine[]>([])
+  const [cart, setCart] = useState<CartLine[]>(() => {
+    if (typeof window === 'undefined') return []
+    try {
+      const raw = window.localStorage.getItem(CART_STORAGE_KEY)
+      if (!raw) return []
+      const parsed: unknown = JSON.parse(raw)
+      if (!Array.isArray(parsed)) return []
+      return parsed
+        .filter((line): line is CartLine => {
+          if (!line || typeof line !== 'object') return false
+          const candidate = line as { product?: unknown; quantity?: unknown }
+          if (!candidate.product || typeof candidate.product !== 'object') return false
+          const prod = candidate.product as { id?: unknown; price?: unknown }
+          return (
+            (typeof prod.id === 'string' || typeof prod.id === 'number') &&
+            typeof prod.price === 'number' &&
+            Number.isFinite(prod.price) &&
+            typeof candidate.quantity === 'number' &&
+            Number.isFinite(candidate.quantity) &&
+            candidate.quantity > 0
+          )
+        })
+        .map((line) => ({
+          ...line,
+          quantity: Math.floor(line.quantity),
+        }))
+    } catch {
+      return []
+    }
+  })
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      if (cart.length > 0) {
+        window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart))
+      } else {
+        window.localStorage.removeItem(CART_STORAGE_KEY)
+      }
+    } catch {
+      // Abaikan jika penyimpanan browser penuh atau dibatasi
+    }
+  }, [cart])
   const [cartOpen, setCartOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [toast, setToast] = useState<ToastState>(null)
@@ -90,9 +186,11 @@ function App() {
   useEffect(() => { void loadProducts() }, [loadProducts])
 
   useEffect(() => {
+    if (!authReady) return
     if (page === 'admin' && profile?.role !== 'admin') setPage('shop')
     if (page === 'orders' && !session) setPage('login')
-  }, [page, profile, session])
+
+  }, [authReady, page, profile, session])
 
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
   const cartSubtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0)
@@ -167,51 +265,243 @@ function App() {
     setPage('orders')
   }
 
-  const isAdminWorkspace = page === 'admin' && profile?.role === 'admin'
+  const scrollToTop = useCallback(() => {
+    if (lenis) {
+      lenis.scrollTo(0, { duration: 0.7 })
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }, [lenis])
+
+  const scrollToSection = useCallback((id: string) => {
+    const target = document.getElementById(id)
+    if (!target) return
+    if (lenis) {
+      lenis.scrollTo(target, { offset: -76, duration: 0.85 })
+    } else {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [lenis])
+
+  const navigateToSection = useCallback((id: string) => {
+    setMobileMenuOpen(false)
+    if (page !== 'shop') {
+      pendingScrollRef.current = id
+      setPage('shop')
+      return
+    }
+    scrollToSection(id)
+  }, [page, scrollToSection])
+
+  const addQuantityToCart = useCallback((product: Product, quantity: number) => {
+    const qty = Math.max(1, Math.floor(quantity))
+    if (product.stock < 1) return
+    setCart((current) => {
+      const existing = current.find((line) => line.product.id === product.id)
+      const currentQty = existing?.quantity ?? 0
+      const nextQty = Math.min(product.stock, currentQty + qty)
+      if (nextQty === currentQty) return current
+      if (existing) {
+        return current.map((line) => line.product.id === product.id ? { ...line, quantity: nextQty } : line)
+      }
+      return [...current, { product, quantity: nextQty }]
+    })
+    notify(`${product.name} (${qty}×) ditambahkan ke keranjang.`)
+  }, [notify])
+
+  const sortedProducts = useMemo(() => {
+    const list = [...filteredProducts]
+    switch (sortBy) {
+      case 'price-asc':
+        return list.sort((a, b) => a.price - b.price)
+      case 'price-desc':
+        return list.sort((a, b) => b.price - a.price)
+      case 'name-asc':
+        return list.sort((a, b) => a.name.localeCompare(b.name, 'id'))
+      default:
+        return list.sort((a, b) => Number(b.is_featured) - Number(a.is_featured))
+    }
+  }, [filteredProducts, sortBy])
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const y = window.scrollY
+      setScrolled(y > 18)
+      setShowBackToTop(y > 420)
+    }
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  useEffect(() => {
+    const changed = prevPageRef.current !== page
+    prevPageRef.current = page
+    setMobileMenuOpen(false)
+    if (page === 'shop' && pendingScrollRef.current) {
+      const sectionId = pendingScrollRef.current
+      pendingScrollRef.current = null
+      const timer = window.setTimeout(() => scrollToSection(sectionId), 80)
+      return () => window.clearTimeout(timer)
+    }
+    if (changed) {
+      if (lenis) {
+        lenis.scrollTo(0, { duration: 0.35 })
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+    }
+  }, [page, lenis, scrollToSection])
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (selectedProduct) {
+        setSelectedProduct(null)
+      } else if (cartOpen) {
+        setCartOpen(false)
+      } else if (checkoutOpen && !pending) {
+        setCheckoutOpen(false)
+      } else if (mobileMenuOpen) {
+        setMobileMenuOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selectedProduct, cartOpen, checkoutOpen, pending, mobileMenuOpen])
+
+  useEffect(() => {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('.reveal'))
+    if (!nodes.length) return
+    const revealVisibleNow = () => {
+      nodes.forEach((node) => {
+        if (node.getBoundingClientRect().top <= window.innerHeight * 0.96) {
+          node.classList.add('is-visible')
+        }
+      })
+    }
+    if (!('IntersectionObserver' in window)) {
+      nodes.forEach((node) => node.classList.add('is-visible'))
+      return
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' })
+    nodes.forEach((node) => observer.observe(node))
+    const rafId = window.requestAnimationFrame(revealVisibleNow)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      observer.disconnect()
+    }
+  }, [page])
+
+  const resetCatalogFilters = () => {
+    setSelectedCategory('Semua')
+    setSearchQuery('')
+    setSortBy('featured')
+  }
+
+  const goToMenu = useCallback(() => {
+    setMobileMenuOpen(false)
+    if (page === 'menu') {
+      scrollToTop()
+      return
+    }
+    setPage('menu')
+  }, [page, scrollToTop])
+
+  const isAdmin = profile?.role === 'admin'
+  const isAdminWorkspace = page === 'admin' && isAdmin
+  const isAdminPreview = page === 'admin-products' && isAdmin
+  const isAdminShell = isAdminWorkspace || isAdminPreview
+  const isLoginView = page === 'login' && !isAdmin
+  const hideSiteChrome = isAdminShell || isLoginView
+
+  useEffect(() => {
+    if (!isLoginView) return
+    setCartOpen(false)
+    setCheckoutOpen(false)
+    setSelectedProduct(null)
+    setMobileMenuOpen(false)
+  }, [isLoginView])
+
+  useEffect(() => {
+    if (!authReady) return
+    if (isAdmin && (page === 'shop' || page === 'menu' || page === 'orders' || page === 'login')) {
+      setCartOpen(false)
+      setCheckoutOpen(false)
+      setSelectedProduct(null)
+      setMobileMenuOpen(false)
+      setPage('admin')
+      return
+    }
+    if (!isAdmin && (page === 'admin' || page === 'admin-products')) {
+      setPage('shop')
+    }
+  }, [authReady, isAdmin, page])
 
   return (
-    <div className={`app-shell ${isAdminWorkspace ? 'app-shell-admin' : ''}`}>
-      {!isAdminWorkspace && (
+    <div className={`app-shell ${isAdminShell ? 'app-shell-admin' : ''} ${isLoginView ? 'app-shell-login' : ''}`}>
+      {!hideSiteChrome && (
         <div className="announcement"><Sparkles size={13} /> Freshly baked every day <span className="announcement-dot">·</span> Made with love in Banjaran</div>
       )}
-      {isAdminWorkspace ? (
-        <AdminTopbar profile={profile} onSignOut={handleSignOut} onStorefront={() => setPage('shop')} />
-      ) : (
-      <header className="site-header">
+      {isAdminShell ? (
+        <AdminTopbar
+          profile={profile}
+          onSignOut={handleSignOut}
+          onStorefront={() => setPage('admin-products')}
+          onAdmin={() => setPage('admin')}
+          isPreview={isAdminPreview}
+        />
+      ) : !isLoginView ? (
+      <header className={`site-header ${scrolled ? 'scrolled' : ''}`}>
         <div className="header-inner">
-          <button className="brand" onClick={goHome} aria-label="Ghardecia Bakery beranda">
-            <span className="brand-mark"><Wheat size={22} strokeWidth={1.6} /></span>
+          <button className="brand" onClick={() => { goHome(); if (page === 'shop') scrollToTop() }} aria-label="Ghardecia Bakery beranda">
+            <span className="brand-mark"><Wheat size={19} strokeWidth={1.6} /></span>
             <span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span>
           </button>
-          <nav className={`main-nav ${mobileMenuOpen ? 'open' : ''}`}>
-            <button className={page === 'shop' ? 'nav-link active' : 'nav-link'} onClick={goHome}>Beranda</button>
-            <button className="nav-link" onClick={() => { goHome(); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }) }}>Menu Kami</button>
-            {session && <button className={page === 'orders' ? 'nav-link active' : 'nav-link'} onClick={() => { setPage('orders'); setMobileMenuOpen(false) }}>Pesanan Saya</button>}
+          <nav className={`main-nav ${mobileMenuOpen ? 'open' : ''}`} aria-label="Navigasi utama">
+            <button className={page === 'shop' ? 'nav-link active' : 'nav-link'} onClick={() => { goHome(); if (page === 'shop') scrollToTop() }}>Beranda</button>
+            <button className="nav-link" onClick={() => navigateToSection('catalog')}>Menu Kami</button>
+            <button className={page === 'menu' ? 'nav-link active' : 'nav-link'} onClick={goToMenu}>Semua Menu</button>
+            <button className="nav-link" onClick={() => navigateToSection('story')}>Cerita Kami</button>
+            {session && !isAdmin && <button className={page === 'orders' ? 'nav-link active' : 'nav-link'} onClick={() => { setPage('orders'); setMobileMenuOpen(false) }}>Pesanan Saya</button>}
             {profile?.role === 'admin' && <button className={page === 'admin' ? 'nav-link active' : 'nav-link'} onClick={() => { setPage('admin'); setMobileMenuOpen(false) }}>Admin</button>}
+            {session ? (
+              <button className="nav-link mobile-only-action" onClick={() => { setMobileMenuOpen(false); void handleSignOut() }}><LogOut size={15} /> Keluar</button>
+            ) : (
+              <button className="nav-link mobile-only-action" onClick={goToLogin}><UserRound size={15} /> Masuk</button>
+            )}
           </nav>
           <div className="header-actions">
             <button className="icon-button cart-trigger" onClick={() => setCartOpen(true)} aria-label="Buka keranjang">
-              <ShoppingBag size={19} />{cartCount > 0 && <span className="cart-count">{cartCount}</span>}
+              <ShoppingBag size={18} />{cartCount > 0 && <span className="cart-count">{cartCount}</span>}
             </button>
             {session ? (
               <div className="account-action">
                 <button className="account-pill" onClick={() => profile?.role === 'admin' ? setPage('admin') : setPage('orders')}>
-                  <span className="avatar"><UserRound size={15} /></span><span className="account-name">{profile?.full_name?.split(' ')[0] ?? 'Akun'}</span>
+                  <span className="avatar"><UserRound size={14} /></span><span className="account-name">{profile?.full_name?.split(' ')[0] ?? 'Akun'}</span>
                 </button>
-                <button className="icon-button signout-button" title="Keluar" onClick={handleSignOut}><LogOut size={17} /></button>
+                <button className="icon-button signout-button" title="Keluar" aria-label="Keluar" onClick={handleSignOut}><LogOut size={16} /></button>
               </div>
-            ) : <button className="login-button" onClick={goToLogin}><UserRound size={16} /> Masuk</button>}
-            <button className="mobile-menu-button" onClick={() => setMobileMenuOpen((open) => !open)} aria-label="Menu"><Menu size={21} /></button>
+            ) : <button className="login-button" onClick={goToLogin}><UserRound size={15} /> Masuk</button>}
+            <button className="mobile-menu-button" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'} aria-expanded={mobileMenuOpen}>{mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}</button>
           </div>
         </div>
       </header>
-      )}
+      ) : null}
+      {!hideSiteChrome && mobileMenuOpen && <div className="nav-backdrop" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />}
       {!isSupabaseConfigured && (
-        <div className="setup-banner"><CircleHelp size={17} /> Supabase belum terhubung. Salin <code>.env.example</code> menjadi <code>.env</code> dan isi local anon key sebelum menjalankan fitur database.</div>
+        <div className="setup-banner"><CircleHelp size={16} /> Supabase belum terhubung. Salin <code>.env.example</code> menjadi <code>.env</code> dan isi local anon key sebelum menjalankan fitur database.</div>
       )}
 
       <main>
-        {page === 'shop' && (
+        {page === 'shop' && !isAdmin && (
           <>
             <section className="hero-section">
               <div className="hero-copy">
@@ -219,20 +509,20 @@ function App() {
                 <h1>Hangat dari oven,<br /><em>dekat di hati.</em></h1>
                 <p>Roti dan pastry pilihan yang dibuat dengan sepenuh hati. Temukan rasa favoritmu, dan jadikan hari terasa lebih istimewa.</p>
                 <div className="hero-actions">
-                  <button className="button-primary" onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })}>Jelajahi Menu <ArrowRight size={17} /></button>
-                  <span className="hero-note"><span className="hero-note-icon"><Heart size={14} fill="currentColor" /></span> Freshly baked with love</span>
+                  <button className="button-primary" onClick={() => navigateToSection('catalog')}>Jelajahi Menu <ArrowRight size={16} /></button>
+                  <span className="hero-note"><span className="hero-note-icon"><Heart size={13} fill="currentColor" /></span> Freshly baked with love</span>
                 </div>
                 <div className="hero-trust"><div className="trust-avatars"><span>G</span><span>B</span><span>♡</span></div><div><strong>Small batch, big love</strong><small>Dibuat segar untuk setiap momen</small></div></div>
               </div>
               <div className="hero-visual">
                 <div className="hero-image-wrap"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1200&q=90" alt="Aneka roti segar dari oven" /></div>
                 <div className="hero-sticker"><span>BAKED</span><strong>with</strong><span>♡ LOVE ♡</span></div>
-                <div className="hero-float-card"><span className="float-card-icon"><Star size={15} fill="currentColor" /></span><div><strong>Freshly made</strong><small>Setiap hari untukmu</small></div></div>
+                <div className="hero-float-card"><span className="float-card-icon"><Star size={14} fill="currentColor" /></span><div><strong>Freshly made</strong><small>Setiap hari untukmu</small></div></div>
                 <span className="hero-spark hero-spark-one">✳</span><span className="hero-spark hero-spark-two">✳</span>
               </div>
             </section>
 
-            <section className="value-strip">
+            <section className="value-strip reveal">
               <ValueItem icon={Wheat} title="Bahan pilihan" description="Kualitas jadi prioritas" />
               <ValueItem icon={Clock3} title="Fresh setiap hari" description="Dipanggang dengan cinta" />
               <ValueItem icon={Heart} title="Dibuat sepenuh hati" description="Untuk momen terbaikmu" />
@@ -240,46 +530,126 @@ function App() {
             </section>
 
             <section className="catalog-section section-wrap" id="catalog">
-              <div className="section-heading">
+              <div className="section-heading reveal">
                 <div><div className="eyebrow"><span /> SOMETHING DELICIOUS</div><h2>Temukan <em>favoritmu.</em></h2><p>Setiap gigitan punya cerita. Pilih yang paling kamu suka.</p></div>
-                <div className="catalog-search"><Search size={17} /><input aria-label="Cari produk" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Cari roti favorit..." /><SlidersHorizontal size={16} /></div>
+                <div className="catalog-controls">
+                  <div className="catalog-search">
+                    <Search size={16} />
+                    <input aria-label="Cari produk" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Cari roti favorit..." />
+                    {searchQuery && (
+                      <button type="button" className="search-clear" onClick={() => setSearchQuery('')} aria-label="Hapus pencarian">
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                  <CatalogSortDropdown value={sortBy} onChange={setSortBy} />
+                </div>
               </div>
               <div className="category-row">
                 {categories.map((category) => <button key={category} onClick={() => setSelectedCategory(category)} className={selectedCategory === category ? 'category-chip selected' : 'category-chip'}>{category}</button>)}
               </div>
-              {productsLoading ? <div className="loading-products"><LoaderCircle className="spin" size={23} /> Menyiapkan menu terbaik...</div> : filteredProducts.length ? (
+              {productsLoading ? <div className="loading-products"><LoaderCircle className="spin" size={22} /> Menyiapkan menu terbaik...</div> : sortedProducts.length ? (
                 <div className="product-grid">
-                  {filteredProducts.map((product, index) => <ProductCard key={product.id} product={product} index={index} onAdd={addToCart} />)}
+                  {sortedProducts.map((product, index) => <ProductCard key={product.id} product={product} index={index} onAdd={addToCart} onInspect={setSelectedProduct} />)}
                 </div>
               ) : (
-                <div className="empty-products"><div className="empty-icon"><CakeSlice size={25} /></div><h3>{products.length ? 'Belum ada produk yang cocok' : 'Menu sedang disiapkan'}</h3><p>{products.length ? 'Coba kata kunci atau kategori lain.' : 'Pastikan Supabase lokal sudah berjalan dan data seed sudah dimasukkan.'}</p></div>
+                <div className="empty-products">
+                  <div className="empty-icon"><CakeSlice size={24} /></div>
+                  <h3>{products.length ? 'Belum ada produk yang cocok' : 'Menu sedang disiapkan'}</h3>
+                  <p>{products.length ? 'Coba kata kunci atau kategori lain.' : 'Pastikan Supabase lokal sudah berjalan dan data seed sudah dimasukkan.'}</p>
+                  {products.length > 0 && <button type="button" className="button-outline empty-cta" onClick={resetCatalogFilters}>Reset filter</button>}
+                </div>
               )}
-              <div className="catalog-bottom"><span>Showing <strong>{filteredProducts.length}</strong> delicious treats</span><button onClick={() => { setSelectedCategory('Semua'); setSearchQuery('') }}>Lihat semua menu <ArrowRight size={15} /></button></div>
+              <div className="catalog-bottom"><span>Menampilkan <strong>{sortedProducts.length}</strong> menu pilihan</span><button onClick={goToMenu}>Lihat semua menu <ArrowRight size={14} /></button></div>
             </section>
 
-            <section className="story-section">
+            <section className="story-section reveal" id="story">
               <div className="story-image"><img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1100&q=85" alt="Pastry yang baru dipanggang" /><span className="story-image-tag">A LITTLE HAPPINESS</span></div>
-              <div className="story-copy"><div className="eyebrow"><span /> OUR LITTLE STORY</div><h2>Bukan sekadar roti,<br /><em>ini tentang rasa.</em></h2><p>Kami percaya hal sederhana bisa membawa kebahagiaan. Dari aroma roti yang baru matang hingga gigitan pertama yang lembut, setiap produk dibuat untuk menghadirkan momen kecil yang berarti.</p><div className="signature">Made with love <span>♡</span></div><button className="text-link" onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })}>Temukan menu kami <ArrowUpRight size={16} /></button></div>
+              <div className="story-copy"><div className="eyebrow"><span /> OUR LITTLE STORY</div><h2>Bukan sekadar roti,<br /><em>ini tentang rasa.</em></h2><p>Kami percaya hal sederhana bisa membawa kebahagiaan. Dari aroma roti yang baru matang hingga gigitan pertama yang lembut, setiap produk dibuat untuk menghadirkan momen kecil yang berarti.</p><div className="signature">Made with love <span>♡</span></div><button className="text-link" onClick={() => navigateToSection('catalog')}>Temukan menu kami <ArrowUpRight size={15} /></button></div>
             </section>
 
-            <section className="quote-section"><span className="quote-mark">“</span><p>Good things take time.<br /><em>Great bread takes love.</em></p><div className="quote-rule" /><span className="quote-caption">A LITTLE NOTE FROM GHARDECIA</span></section>
+            <section className="quote-section reveal"><span className="quote-mark">“</span><p>Good things take time.<br /><em>Great bread takes love.</em></p><div className="quote-rule" /><span className="quote-caption">A LITTLE NOTE FROM GHARDECIA</span></section>
           </>
         )}
 
-        {page === 'login' && <LoginPage onSuccess={(nextProfile) => { setProfile(nextProfile); setPage(nextProfile.role === 'admin' ? 'admin' : 'shop') }} notify={notify} />}
-        {page === 'orders' && session && <OrdersPage notify={notify} />}
-        {page === 'admin' && profile?.role === 'admin' && <AdminPage products={products} reloadProducts={loadProducts} notify={notify} />}
+        {page === 'menu' && !isAdmin && (
+          <MenuPage
+            products={products}
+            loading={productsLoading}
+            onReload={loadProducts}
+            onAdd={addToCart}
+            onInspect={setSelectedProduct}
+            onBackHome={goHome}
+          />
+        )}
+        {isLoginView && (
+          <div className="auth-standalone-shell">
+            <div className="auth-standalone-bar">
+              <div className="auth-standalone-brand" aria-label="Ghardecia Bakery & Pastry">
+                <span className="brand-mark"><Wheat size={20} strokeWidth={1.6} /></span>
+                <span className="brand-word"><strong>ghardecia</strong><small>BAKERY &amp; PASTRY</small></span>
+              </div>
+              <button
+                type="button"
+                className="auth-standalone-back"
+                onClick={goHome}
+                aria-label="Kembali ke beranda"
+              >
+                <ArrowLeft size={15} />
+                <span>Kembali<span className="auth-back-ext"> ke beranda</span></span>
+              </button>
+            </div>
+            <div className="auth-standalone-stage">
+              <LoginPage onSuccess={(nextProfile) => { setProfile(nextProfile); setPage(nextProfile.role === 'admin' ? 'admin' : 'shop') }} notify={notify} />
+            </div>
+          </div>
+        )}
+        {page === 'orders' && session && !isAdmin && <OrdersPage notify={notify} userId={session.user.id} onExplore={() => navigateToSection('catalog')} />}
+        {page === 'admin' && isAdmin && <AdminPage products={products} reloadProducts={loadProducts} notify={notify} />}
+        {isAdminPreview && <AdminProductsPreviewPage products={products} loading={productsLoading} onReload={loadProducts} onBackToAdmin={() => setPage('admin')} />}
       </main>
 
-      {!isAdminWorkspace && (
+      {!hideSiteChrome && (
       <footer className="site-footer">
-        <div className="footer-main"><div className="footer-brand"><div className="brand"><span className="brand-mark"><Wheat size={22} /></span><span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span></div><p>A little happiness, freshly baked for you. Terima kasih sudah menjadi bagian dari cerita kami.</p><a className="instagram-link" href="https://www.instagram.com/ghardeciabakery/" target="_blank" rel="noreferrer"><Instagram size={17} /> @ghardeciabakery</a></div><div className="footer-links"><strong>Explore</strong><button onClick={goHome}>Beranda</button><button onClick={() => { goHome(); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }) }}>Menu Kami</button>{session && <button onClick={() => setPage('orders')}>Pesanan Saya</button>}</div><div className="footer-contact"><strong>Say hello</strong><p>Freshly baked, made with love.<br />Bekasi, Indonesia</p><span>Mon — Sun · 08.00 — 17.00</span></div><div className="footer-note">Baked for your little moments <span>♡</span></div></div>
+        <div className="footer-main">
+          <div className="footer-brand">
+            <div className="brand"><span className="brand-mark"><Wheat size={19} /></span><span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span></div>
+            <p>A little happiness, freshly baked for you. Terima kasih sudah menjadi bagian dari cerita kami.</p>
+            <a className="instagram-link" href="https://www.instagram.com/ghardeciabakery/" target="_blank" rel="noreferrer"><Instagram size={16} /> @ghardeciabakery</a>
+          </div>
+          <div className="footer-links">
+            <strong>Explore</strong>
+            <button onClick={() => { goHome(); if (page === 'shop') scrollToTop() }}>Beranda</button>
+            <button onClick={() => navigateToSection('catalog')}>Menu Kami</button>
+            <button onClick={() => navigateToSection('story')}>Cerita Kami</button>
+            {session && !isAdmin ? <button onClick={() => setPage('orders')}>Pesanan Saya</button> : !session ? <button onClick={goToLogin}>Masuk</button> : null}
+          </div>
+          <div className="footer-contact">
+            <strong>Say hello</strong>
+            <p>Freshly baked, made with love.<br />Banjaran, Indonesia</p>
+            <span>Mon — Sun · 08.00 — 17.00</span>
+          </div>
+          <div className="footer-note">Baked for your little moments <span>♡</span></div>
+        </div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Ghardecia Bakery. Made with love.</span><span>Freshly baked · Always delightful</span></div>
       </footer>
       )}
 
-      {!isAdminWorkspace && cartOpen && <CartDrawer cart={cart} onClose={() => setCartOpen(false)} onChange={updateCartQuantity} onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }} />}
-      {!isAdminWorkspace && checkoutOpen && <CheckoutModal cart={cart} subtotal={cartSubtotal} fee={cartSubtotal >= 150000 ? 0 : deliveryFee} pending={pending} onClose={() => setCheckoutOpen(false)} onSubmit={placeOrder} />}
+      {!hideSiteChrome && !mobileMenuOpen && (
+        <button className={`back-to-top ${showBackToTop ? 'visible' : ''}`} onClick={scrollToTop} aria-label="Kembali ke atas" title="Kembali ke atas">
+          <ArrowUp size={17} />
+        </button>
+      )}
+      {!hideSiteChrome && selectedProduct && (
+        <ProductDetailModal
+          product={selectedProduct}
+          inCartQty={cart.find((line) => line.product.id === selectedProduct.id)?.quantity ?? 0}
+          onClose={() => setSelectedProduct(null)}
+          onAddQuantity={(qty) => { addQuantityToCart(selectedProduct, qty); setSelectedProduct(null) }}
+        />
+      )}
+      {!hideSiteChrome && cartOpen && <CartDrawer cart={cart} onClose={() => setCartOpen(false)} onChange={updateCartQuantity} onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }} onExplore={() => { setCartOpen(false); navigateToSection('catalog') }} />}
+      {!hideSiteChrome && checkoutOpen && <CheckoutModal cart={cart} subtotal={cartSubtotal} fee={cartSubtotal >= 150000 ? 0 : deliveryFee} pending={pending} onClose={() => setCheckoutOpen(false)} onSubmit={placeOrder} />}
       {toast && <div className={`toast toast-${toast.tone}`}><span className="toast-icon">{toast.tone === 'success' ? <CheckCircle2 size={17} /> : toast.tone === 'error' ? <CircleHelp size={17} /> : <Sparkles size={17} />}</span>{toast.message}<button onClick={() => setToast(null)} aria-label="Tutup"><X size={15} /></button></div>}
       {!authReady && <div className="boot-overlay"><div className="boot-mark"><Wheat size={26} /></div><span>ghardecia</span><LoaderCircle size={19} className="spin" /></div>}
     </div>
@@ -287,28 +657,34 @@ function App() {
 }
 
 
-function AdminTopbar({ profile, onSignOut, onStorefront }: {
+function AdminTopbar({ profile, onSignOut, onStorefront, onAdmin, isPreview }: {
   profile: Profile | null
   onSignOut: () => Promise<void>
   onStorefront: () => void
+  onAdmin: () => void
+  isPreview: boolean
 }) {
   return (
     <header className="admin-topbar">
       <div className="admin-topbar-inner">
-        <div className="admin-topbar-brand">
+        <button type="button" className="admin-topbar-brand admin-topbar-brand-btn" onClick={onAdmin} aria-label="Kembali ke dashboard admin">
           <span className="brand-mark"><Wheat size={22} strokeWidth={1.6} /></span>
           <span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span>
           <span className="admin-brand-divider" />
-          <span className="admin-brand-context"><strong>ADMIN CONSOLE</strong><small>Store operations</small></span>
-        </div>
+          <span className="admin-brand-context"><strong>ADMIN CONSOLE</strong><small>{isPreview ? 'Tinjau produk' : 'Store operations'}</small></span>
+        </button>
         <div className="admin-topbar-actions">
-          <span className="admin-topbar-state"><span /> Workspace aktif</span>
+          <span className="admin-topbar-state"><span /> {isPreview ? 'Mode tinjau produk' : 'Workspace aktif'}</span>
           <div className="admin-topbar-user">
             <span className="avatar"><UserRound size={15} /></span>
             <span><strong>{profile?.full_name ?? 'Administrator'}</strong><small>Administrator</small></span>
           </div>
-          <button className="admin-topbar-store" onClick={onStorefront}><Store size={15} /> Lihat toko</button>
-          <button className="admin-topbar-logout" onClick={() => void onSignOut()}><LogOut size={15} /> Keluar</button>
+          {isPreview ? (
+            <button type="button" className="admin-topbar-store" onClick={onAdmin} title="Kembali ke admin" aria-label="Kembali ke admin"><ShieldCheck size={15} /> Kembali ke admin</button>
+          ) : (
+            <button type="button" className="admin-topbar-store" onClick={onStorefront} title="Lihat toko" aria-label="Lihat toko"><Store size={15} /> Lihat toko</button>
+          )}
+          <button type="button" className="admin-topbar-logout" onClick={() => void onSignOut()} title="Keluar" aria-label="Keluar"><LogOut size={15} /> Keluar</button>
         </div>
       </div>
     </header>
@@ -319,16 +695,28 @@ function ValueItem({ icon: Icon, title, description }: { icon: LucideIcon; title
   return <div className="value-item"><span className="value-icon"><Icon size={19} strokeWidth={1.7} /></span><div><strong>{title}</strong><small>{description}</small></div></div>
 }
 
-function ProductCard({ product, index, onAdd }: { product: Product; index: number; onAdd: (product: Product) => void }) {
+function ProductCard({ product, index, onAdd, onInspect }: { product: Product; index: number; onAdd: (product: Product) => void; onInspect: (product: Product) => void }) {
   return (
-    <article className="product-card" style={{ animationDelay: `${index * 55}ms` }}>
-      <div className="product-image-wrap">
+    <article className="product-card" style={{ animationDelay: `${Math.min(index, 7) * 45}ms` }}>
+      <div
+        className="product-image-wrap"
+        role="button"
+        tabIndex={0}
+        aria-label={`Lihat detail ${product.name}`}
+        onClick={() => onInspect(product)}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onInspect(product)
+          }
+        }}
+      >
         <img src={productImageSource(product.image_url)} alt={product.name} loading="lazy" />
-        {product.is_featured && <span className="product-tag"><Sparkles size={11} /> FAVORITE</span>}
-        <button className="quick-add" onClick={() => onAdd(product)} disabled={product.stock < 1} aria-label={`Tambah ${product.name}`}><Plus size={19} /></button>
+        {product.is_featured && <span className="product-tag"><Sparkles size={10} /> FAVORITE</span>}
         {product.stock < 1 && <span className="sold-overlay">Sold out</span>}
       </div>
-      <div className="product-content"><div className="product-category">{product.category}</div><div className="product-name-row"><h3>{product.name}</h3><span className="product-price">{formatRupiah(product.price)}</span></div><p>{product.description}</p><div className="product-bottom"><span><span className="stock-dot" /> {product.stock > 0 ? `Ready · ${product.stock} left` : 'Out of stock'}</span><button onClick={() => onAdd(product)} disabled={product.stock < 1}>Add to bag <ArrowUpRight size={14} /></button></div></div>
+      <div className="product-content"><div className="product-category">{product.category}</div><div className="product-name-row"><button type="button" className="product-title-button" onClick={() => onInspect(product)}><h3>{product.name}</h3></button><span className="product-price">{formatRupiah(product.price)}</span></div><p>{product.description}</p><div className="product-bottom"><span><span className="stock-dot" /> {product.stock > 0 ? `Ready · ${product.stock} left` : 'Out of stock'}</span><button onClick={() => onAdd(product)} disabled={product.stock < 1}>Add to bag <ArrowUpRight size={13} /></button></div></div>
     </article>
   )
 }
@@ -362,10 +750,64 @@ function LoginPage({ onSuccess, notify }: { onSuccess: (profile: Profile) => voi
   return <section className="auth-section"><div className="auth-art"><div className="auth-art-image"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1200&q=90" alt="Freshly baked bread" /></div><div className="auth-art-caption"><span>GHARDECIA BAKERY</span><h2>A little joy<br /><em>in every bite.</em></h2></div><div className="auth-quote">“Made with love, shared with joy.”</div></div><div className="auth-form-wrap"><div className="auth-form-inner"><div className="eyebrow"><span /> WELCOME BACK</div><h1>Senang melihatmu <em>lagi.</em></h1><p className="auth-subtitle">Masuk ke akunmu untuk melanjutkan pesanan favorit.</p><form onSubmit={submit} className="auth-form"><label>Email address</label><div className="input-with-icon"><UserRound size={17} /><input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nama@email.com" required /></div><label>Password</label><div className="input-with-icon"><LockKeyhole size={17} /><input type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Masukkan password" required /><button type="button" onClick={() => setShowPassword((value) => !value)}>{showPassword ? 'Hide' : 'Show'}</button></div><button className="button-primary auth-submit" type="submit" disabled={submitting || !isSupabaseConfigured}>{submitting ? <LoaderCircle className="spin" size={17} /> : <LogIn size={17} />} Masuk ke akun <ArrowRight size={16} /></button></form><button className="demo-toggle" onClick={() => setShowDemo((value) => !value)}><CircleHelp size={15} /> Akun demo untuk pengujian <ChevronDown className={showDemo ? 'rotate' : ''} size={15} /></button>{showDemo && <div className="demo-accounts"><button onClick={() => { setEmail('customer@ghardecia.test'); setPassword('BakeryUser!2026') }}><span className="demo-account-icon"><UserRound size={16} /></span><span><strong>Customer</strong><small>customer@ghardecia.test</small></span><ArrowUpRight size={15} /></button><button onClick={() => { setEmail('admin@ghardecia.test'); setPassword('BakeryAdmin!2026') }}><span className="demo-account-icon admin"><ShieldCheck size={16} /></span><span><strong>Administrator</strong><small>admin@ghardecia.test</small></span><ArrowUpRight size={15} /></button><small>Password demo tersedia di README proyek.</small></div>}<div className="auth-footnote"><ShieldCheck size={15} /> Login menggunakan Supabase Auth lokal</div></div></div></section>
 }
 
-function CartDrawer({ cart, onClose, onChange, onCheckout }: { cart: CartLine[]; onClose: () => void; onChange: (id: string, quantity: number) => void; onCheckout: () => void }) {
+function CartDrawer({ cart, onClose, onChange, onCheckout, onExplore }: { cart: CartLine[]; onClose: () => void; onChange: (id: string, quantity: number) => void; onCheckout: () => void; onExplore: () => void }) {
+  useScrollLock(true)
   const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0)
   const fee = subtotal >= 150000 ? 0 : subtotal > 0 ? deliveryFee : 0
-  return <div className="modal-backdrop drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><aside className="cart-drawer"><div className="drawer-head"><div><span className="eyebrow-mini">YOUR LITTLE TREATS</span><h2>Shopping bag <span>({cart.reduce((sum, line) => sum + line.quantity, 0)})</span></h2></div><button className="icon-button" onClick={onClose}><X size={19} /></button></div>{cart.length ? <><div className="drawer-items">{cart.map((line) => <div className="drawer-item" key={line.product.id}><img src={productImageSource(line.product.image_url)} alt={line.product.name} /><div className="drawer-item-info"><strong>{line.product.name}</strong><small>{formatRupiah(line.product.price)}</small><div className="qty-control"><button onClick={() => onChange(line.product.id, line.quantity - 1)}><Minus size={13} /></button><span>{line.quantity}</span><button onClick={() => onChange(line.product.id, line.quantity + 1)} disabled={line.quantity >= line.product.stock}><Plus size={13} /></button></div></div><div className="drawer-item-total">{formatRupiah(line.product.price * line.quantity)}<button onClick={() => onChange(line.product.id, 0)} aria-label="Hapus item"><Trash2 size={14} /></button></div></div>)}</div><div className="drawer-summary"><div><span>Subtotal</span><strong>{formatRupiah(subtotal)}</strong></div><div><span>Delivery</span><strong>{fee ? formatRupiah(fee) : 'FREE'}</strong></div>{subtotal < 150000 && <p><Truck size={14} /> Belanja {formatRupiah(150000 - subtotal)} lagi untuk gratis ongkir.</p>}<div className="drawer-total"><span>Total</span><strong>{formatRupiah(subtotal + fee)}</strong></div><button className="button-primary checkout-button" onClick={onCheckout}>Lanjut checkout <ArrowRight size={17} /></button><span className="secure-note"><LockKeyhole size={12} /> Secure checkout · Freshly packed for you</span></div></> : <div className="cart-empty"><div className="empty-icon"><ShoppingBasket size={26} /></div><h3>Your bag is feeling light.</h3><p>Tambahkan sedikit kebahagiaan dari menu kami.</p><button className="button-primary" onClick={onClose}>Explore menu <ArrowRight size={16} /></button></div>}</aside></div>
+  const remainingForFree = Math.max(0, 150000 - subtotal)
+  const freeProgress = Math.min(100, Math.round((subtotal / 150000) * 100))
+  return (
+    <div className="modal-backdrop drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Keranjang belanja">
+        <div className="drawer-head">
+          <div><span className="eyebrow-mini">YOUR LITTLE TREATS</span><h2>Shopping bag <span>({cart.reduce((sum, line) => sum + line.quantity, 0)})</span></h2></div>
+          <button className="icon-button" onClick={onClose} aria-label="Tutup keranjang"><X size={18} /></button>
+        </div>
+        {cart.length ? (
+          <>
+            <div className="drawer-items" data-lenis-prevent>
+              {cart.map((line) => (
+                <div className="drawer-item" key={line.product.id}>
+                  <img src={productImageSource(line.product.image_url)} alt={line.product.name} />
+                  <div className="drawer-item-info">
+                    <strong>{line.product.name}</strong>
+                    <small>{formatRupiah(line.product.price)}</small>
+                    <div className="qty-control">
+                      <button onClick={() => onChange(line.product.id, line.quantity - 1)} aria-label={`Kurangi ${line.product.name}`}><Minus size={12} /></button>
+                      <span>{line.quantity}</span>
+                      <button onClick={() => onChange(line.product.id, line.quantity + 1)} disabled={line.quantity >= line.product.stock} aria-label={`Tambah ${line.product.name}`}><Plus size={12} /></button>
+                    </div>
+                  </div>
+                  <div className="drawer-item-total">
+                    {formatRupiah(line.product.price * line.quantity)}
+                    <button onClick={() => onChange(line.product.id, 0)} aria-label={`Hapus ${line.product.name}`}><Trash2 size={14} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="drawer-summary">
+              <div className="shipping-progress-wrap">
+                <p><Truck size={14} /> {remainingForFree > 0 ? <>Belanja {formatRupiah(remainingForFree)} lagi untuk gratis ongkir.</> : <>Selamat, pesananmu mendapat gratis ongkir!</>}</p>
+                <div className="shipping-progress"><span style={{ width: `${freeProgress}%` }} /></div>
+              </div>
+              <div><span>Subtotal</span><strong>{formatRupiah(subtotal)}</strong></div>
+              <div><span>Delivery</span><strong>{fee ? formatRupiah(fee) : 'FREE'}</strong></div>
+              <div className="drawer-total"><span>Total</span><strong>{formatRupiah(subtotal + fee)}</strong></div>
+              <button className="button-primary checkout-button" onClick={onCheckout}>Lanjut checkout <ArrowRight size={16} /></button>
+              <span className="secure-note"><LockKeyhole size={12} /> Secure checkout · Freshly packed for you</span>
+            </div>
+          </>
+        ) : (
+          <div className="cart-empty">
+            <div className="empty-icon"><ShoppingBasket size={25} /></div>
+            <h3>Your bag is feeling light.</h3>
+            <p>Tambahkan sedikit kebahagiaan dari menu kami.</p>
+            <button className="button-primary" onClick={onExplore}>Jelajahi menu <ArrowRight size={15} /></button>
+          </div>
+        )}
+      </aside>
+    </div>
+  )
 }
 
 function CheckoutModal({ cart, subtotal, fee, pending, onClose, onSubmit }: { cart: CartLine[]; subtotal: number; fee: number; pending: boolean; onClose: () => void; onSubmit: (details: { customerName: string; phone: string; address: string; notes: string; paymentMethod: 'transfer' | 'cod' }) => void }) {
@@ -374,40 +816,979 @@ function CheckoutModal({ cart, subtotal, fee, pending, onClose, onSubmit }: { ca
   const [address, setAddress] = useState('')
   const [notes, setNotes] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<'transfer' | 'cod'>('transfer')
+  useScrollLock(true)
   const submit = (event: FormEvent) => { event.preventDefault(); onSubmit({ customerName, phone, address, notes, paymentMethod }) }
-  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) onClose() }}><div className="checkout-modal"><div className="modal-title-row"><div><span className="eyebrow-mini">ONE LAST STEP</span><h2>Complete your order</h2></div><button className="icon-button" onClick={onClose} disabled={pending}><X size={19} /></button></div><div className="checkout-layout"><form className="checkout-form" onSubmit={submit}><label>Nama penerima</label><input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Nama lengkap" minLength={2} required /><label>Nomor WhatsApp</label><input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="08xxxxxxxxxx" minLength={8} required /><label>Alamat pengiriman</label><textarea value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Nama jalan, nomor rumah, kecamatan, kota..." minLength={8} rows={3} required /><label>Catatan (opsional)</label><textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Contoh: jangan terlalu manis, pagar warna putih..." rows={2} /><label>Metode pembayaran</label><div className="payment-options"><button type="button" className={paymentMethod === 'transfer' ? 'payment-option active' : 'payment-option'} onClick={() => setPaymentMethod('transfer')}><CreditCard size={17} /><span>Transfer bank<small>Konfirmasi manual</small></span>{paymentMethod === 'transfer' && <CheckCircle2 size={16} />}</button><button type="button" className={paymentMethod === 'cod' ? 'payment-option active' : 'payment-option'} onClick={() => setPaymentMethod('cod')}><Banknote size={17} /><span>Bayar di tempat<small>Cash on delivery</small></span>{paymentMethod === 'cod' && <CheckCircle2 size={16} />}</button></div><button className="button-primary place-order-button" type="submit" disabled={pending}>{pending ? <LoaderCircle className="spin" size={17} /> : <LockKeyhole size={16} />} Buat pesanan <ArrowRight size={16} /></button><span className="secure-note"><ShieldCheck size={13} /> Pesanan diverifikasi dengan SHA-256 integrity hash.</span></form><div className="checkout-summary"><h3>Order summary <span>{cart.length} items</span></h3>{cart.map((line) => <div className="checkout-product" key={line.product.id}><img src={productImageSource(line.product.image_url)} alt={line.product.name} /><div><strong>{line.product.name}</strong><small>{line.quantity} × {formatRupiah(line.product.price)}</small></div><b>{formatRupiah(line.quantity * line.product.price)}</b></div>)}<div className="summary-line"><span>Subtotal</span><b>{formatRupiah(subtotal)}</b></div><div className="summary-line"><span>Delivery</span><b>{fee === 0 ? 'FREE' : formatRupiah(fee)}</b></div><div className="summary-line summary-grand"><span>Total</span><b>{formatRupiah(subtotal + fee)}</b></div><div className="checkout-delivery-note"><Truck size={16} /> Free delivery for orders above Rp150.000</div></div></div></div></div>
+  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) onClose() }}><div className="checkout-modal" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Checkout pesanan"><div className="modal-title-row"><div><span className="eyebrow-mini">ONE LAST STEP</span><h2>Complete your order</h2></div><button className="icon-button" onClick={onClose} disabled={pending} aria-label="Tutup checkout"><X size={18} /></button></div><div className="checkout-layout"><form className="checkout-form" onSubmit={submit}><label>Nama penerima</label><input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Nama lengkap" minLength={2} required /><label>Nomor WhatsApp</label><input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="08xxxxxxxxxx" minLength={8} required /><label>Alamat pengiriman</label><textarea value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Nama jalan, nomor rumah, kecamatan, kota..." minLength={8} rows={3} required /><label>Catatan (opsional)</label><textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Contoh: jangan terlalu manis, pagar warna putih..." rows={2} /><label>Metode pembayaran</label><div className="payment-options"><button type="button" className={paymentMethod === 'transfer' ? 'payment-option active' : 'payment-option'} onClick={() => setPaymentMethod('transfer')}><CreditCard size={17} /><span>Transfer bank<small>Konfirmasi manual</small></span>{paymentMethod === 'transfer' && <CheckCircle2 size={16} />}</button><button type="button" className={paymentMethod === 'cod' ? 'payment-option active' : 'payment-option'} onClick={() => setPaymentMethod('cod')}><Banknote size={17} /><span>Bayar di tempat<small>Cash on delivery</small></span>{paymentMethod === 'cod' && <CheckCircle2 size={16} />}</button></div><button className="button-primary place-order-button" type="submit" disabled={pending}>{pending ? <LoaderCircle className="spin" size={17} /> : <LockKeyhole size={16} />} Buat pesanan <ArrowRight size={16} /></button><span className="secure-note"><ShieldCheck size={13} /> Pesanan diverifikasi dengan SHA-256 integrity hash.</span></form><div className="checkout-summary"><h3>Order summary <span>{cart.length} items</span></h3>{cart.map((line) => <div className="checkout-product" key={line.product.id}><img src={productImageSource(line.product.image_url)} alt={line.product.name} /><div><strong>{line.product.name}</strong><small>{line.quantity} × {formatRupiah(line.product.price)}</small></div><b>{formatRupiah(line.quantity * line.product.price)}</b></div>)}<div className="summary-line"><span>Subtotal</span><b>{formatRupiah(subtotal)}</b></div><div className="summary-line"><span>Delivery</span><b>{fee === 0 ? 'FREE' : formatRupiah(fee)}</b></div><div className="summary-line summary-grand"><span>Total</span><b>{formatRupiah(subtotal + fee)}</b></div><div className="checkout-delivery-note"><Truck size={16} /> Free delivery for orders above Rp150.000</div></div></div></div></div>
 }
 
-function OrdersPage({ notify }: { notify: (message: string, tone?: NonNullable<ToastState>['tone']) => void }) {
+// === GHARDECIA USER ORDERS V1 START ===
+const customerOrderSteps: { key: Exclude<OrderStatus, 'cancelled'>; label: string; hint: string }[] = [
+  { key: 'pending', label: 'Menunggu', hint: 'Pesanan masuk dan menunggu konfirmasi toko.' },
+  { key: 'confirmed', label: 'Dikonfirmasi', hint: 'Pesanan sudah diterima dan dikonfirmasi.' },
+  { key: 'processing', label: 'Diproses', hint: 'Produk sedang disiapkan dan dipanggang.' },
+  { key: 'ready', label: 'Siap diantar', hint: 'Pesanan selesai dikemas dan siap dikirim.' },
+  { key: 'completed', label: 'Selesai', hint: 'Pesanan telah diterima pelanggan.' },
+]
+
+const customerOrderFilters: { value: 'all' | OrderStatus; label: string }[] = [
+  { value: 'all', label: 'Semua pesanan' },
+  { value: 'pending', label: 'Menunggu' },
+  { value: 'confirmed', label: 'Dikonfirmasi' },
+  { value: 'processing', label: 'Diproses' },
+  { value: 'ready', label: 'Siap diantar' },
+  { value: 'completed', label: 'Selesai' },
+  { value: 'cancelled', label: 'Dibatalkan' },
+]
+
+async function copyOrderText(value: string) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(value)
+    return
+  }
+  const helper = document.createElement('textarea')
+  helper.value = value
+  helper.style.position = 'fixed'
+  helper.style.opacity = '0'
+  document.body.appendChild(helper)
+  helper.select()
+  document.execCommand('copy')
+  document.body.removeChild(helper)
+}
+
+function CustomerOrderProgress({ status, detailed = false }: { status: OrderStatus; detailed?: boolean }) {
+  if (status === 'cancelled') {
+    return (
+      <div className={`customer-order-cancelled ${detailed ? 'is-detailed' : ''}`}>
+        <X size={13} />
+        <span>Pesanan ini telah dibatalkan.</span>
+      </div>
+    )
+  }
+
+  const currentIdx = customerOrderSteps.findIndex((step) => step.key === status)
+  const currentStep = currentIdx >= 0 ? customerOrderSteps[currentIdx] : customerOrderSteps[0]
+
+  return (
+    <div className={`customer-order-progress ${detailed ? 'is-detailed' : ''}`} aria-label={`Status pesanan: ${currentStep.label}`}>
+      <div className="customer-order-steps">
+        {customerOrderSteps.map((step, index) => {
+          const isDone = index < currentIdx || (status === 'completed' && index === currentIdx)
+          const isCurrent = index === currentIdx && status !== 'completed'
+          const stepClass = isDone ? 'is-done' : isCurrent ? 'is-current' : ''
+          return (
+            <div className={`customer-order-step ${stepClass}`} key={step.key}>
+              <span className="customer-order-step-dot">
+                {isDone ? <Check size={10} /> : <span>{index + 1}</span>}
+              </span>
+              {detailed && <small>{step.label}</small>}
+            </div>
+          )
+        })}
+      </div>
+      {detailed ? (
+        <p className="customer-order-step-hint">
+          <strong>{currentStep.label}:</strong> {currentStep.hint}
+        </p>
+      ) : (
+        <div className="customer-order-step-meta">
+          <strong>{currentStep.label}</strong>
+          <span>{currentStep.hint}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CustomerOrderDetailModal({
+  order,
+  verifyBusy,
+  verifyResult,
+  onVerify,
+  onClose,
+  notify,
+}: {
+  order: Order
+  verifyBusy: boolean
+  verifyResult?: boolean
+  onVerify: () => void
+  onClose: () => void
+  notify: (message: string, tone?: NonNullable<ToastState>['tone']) => void
+}) {
+  const [copiedField, setCopiedField] = useState<'id' | 'phone' | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useScrollLock(true)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [onClose])
+
+  const handleCopy = async (value: string, field: 'id' | 'phone', label: string) => {
+    try {
+      await copyOrderText(value)
+      setCopiedField(field)
+      notify(`${label} berhasil disalin.`)
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopiedField(null), 1800)
+    } catch {
+      notify(`Gagal menyalin ${label.toLowerCase()}.`, 'error')
+    }
+  }
+
+  const items = order.order_items ?? []
+  const totalQty = items.reduce((sum, item) => sum + item.quantity, 0)
+  const isCod = order.payment_method === 'cod'
+  const notesText = (order.notes ?? '').trim()
+  const hashStateClass = verifyResult === true ? 'is-valid' : verifyResult === false ? 'is-invalid' : ''
+  const hashStateText = verifyResult === true ? 'SHA-256 valid' : verifyResult === false ? 'Hash tidak cocok' : 'Belum diverifikasi'
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div className="product-modal order-detail-modal customer-order-modal" data-lenis-prevent role="dialog" aria-modal="true" aria-label={`Detail pesanan ${shortOrderId(order.id)}`}>
+        <div className="modal-title-row">
+          <div className="order-detail-title-group">
+            <span className="eyebrow-mini">DETAIL PESANAN</span>
+            <div className="order-detail-heading-line">
+              <h2>{shortOrderId(order.id)}</h2>
+              <StatusBadge status={order.status} />
+            </div>
+            <p className="order-detail-subtitle">{formatOrderDateTime(order.created_at)}</p>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Tutup detail pesanan">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="order-detail-body" data-lenis-prevent>
+          <div className="customer-modal-tracking">
+            <span className="order-detail-label">PROGRES PESANAN</span>
+            <CustomerOrderProgress status={order.status} detailed />
+          </div>
+
+          <div className="customer-modal-id-bar">
+            <div className="order-detail-id-box">
+              <span className="order-detail-label">ORDER ID LENGKAP</span>
+              <div className="order-detail-copy-row">
+                <code>{order.id}</code>
+                <button
+                  type="button"
+                  className="order-copy-btn"
+                  onClick={() => void handleCopy(order.id, 'id', 'Order ID')}
+                  title="Salin Order ID"
+                >
+                  {copiedField === 'id' ? <Check size={13} /> : <Copy size={13} />}
+                  <span>{copiedField === 'id' ? 'Disalin' : 'Salin'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {order.status === 'pending' && !isCod && (
+            <div className="customer-payment-notice">
+              <Clock3 size={15} />
+              <div>
+                <strong>Menunggu konfirmasi pembayaran</strong>
+                <p>Pesanan transfer bank sedang menunggu pengecekan dan konfirmasi manual dari tim Ghardecia. Simpan Order ID untuk referensi.</p>
+              </div>
+            </div>
+          )}
+
+          <div className="order-detail-grid">
+            <div className="order-detail-card">
+              <h3><UserRound size={15} /> Info Pengiriman</h3>
+              <div className="order-detail-field">
+                <span>Nama penerima</span>
+                <strong>{order.customer_name}</strong>
+              </div>
+              <div className="order-detail-field">
+                <span>Nomor WhatsApp / Telepon</span>
+                <div className="order-detail-copy-row">
+                  <strong className="order-detail-phone">
+                    <Phone size={13} /> {order.phone}
+                  </strong>
+                  <button
+                    type="button"
+                    className="order-copy-btn"
+                    onClick={() => void handleCopy(order.phone, 'phone', 'Nomor telepon')}
+                    title="Salin nomor telepon"
+                  >
+                    {copiedField === 'phone' ? <Check size={13} /> : <Copy size={13} />}
+                    <span>{copiedField === 'phone' ? 'Disalin' : 'Salin'}</span>
+                  </button>
+                </div>
+              </div>
+              <div className="order-detail-field">
+                <span>Alamat pengiriman</span>
+                <p className="order-detail-address">
+                  <MapPin size={13} />
+                  <span>{order.delivery_address}</span>
+                </p>
+              </div>
+              <div className="order-detail-field">
+                <span>Catatan pesanan</span>
+                <p className={notesText ? 'order-detail-notes' : 'order-detail-notes is-empty'}>
+                  {notesText || 'Tidak ada catatan tambahan.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="order-detail-card">
+              <h3>{isCod ? <Banknote size={15} /> : <CreditCard size={15} />} Pembayaran & Keamanan</h3>
+              <div className="order-detail-field">
+                <span>Metode pembayaran</span>
+                <strong>{isCod ? 'Bayar di tempat (COD)' : 'Transfer bank'}</strong>
+                <small>{isCod ? 'Dibayar tunai saat pesanan diterima' : 'Konfirmasi pembayaran manual oleh toko'}</small>
+              </div>
+              <div className="order-detail-field">
+                <span>Waktu pesanan dibuat</span>
+                <strong>{formatOrderDateTime(order.created_at)}</strong>
+              </div>
+              <div className="order-detail-field">
+                <div className="order-detail-hash-head">
+                  <span>Integrity hash (SHA-256)</span>
+                  <span className={`order-hash-chip ${hashStateClass}`}>
+                    {verifyResult === true ? <CheckCircle2 size={12} /> : <ShieldCheck size={12} />}
+                    {hashStateText}
+                  </span>
+                </div>
+                <code className="order-detail-hash">
+                  {order.integrity_hash || 'Hash belum tersedia untuk pesanan ini.'}
+                </code>
+              </div>
+            </div>
+          </div>
+
+          <div className="order-detail-items-card">
+            <div className="order-detail-items-head">
+              <h3><ShoppingBag size={15} /> Item pesanan</h3>
+              <span className="order-detail-count">{totalQty} pcs {'\u00b7'} {items.length} menu</span>
+            </div>
+            {items.length ? (
+              <div className="order-detail-items-list">
+                {items.map((item) => (
+                  <div className="order-detail-item-row" key={item.id}>
+                    <div>
+                      <strong>{item.product_name}</strong>
+                      <small>{item.quantity} {'\u00d7'} {formatRupiah(item.unit_price)}</small>
+                    </div>
+                    <b>{formatRupiah(item.line_total)}</b>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="order-detail-empty-items">Detail item pesanan tidak ditemukan.</p>
+            )}
+
+            <div className="order-detail-summary">
+              <div className="order-summary-row">
+                <span>Subtotal</span>
+                <b>{formatRupiah(order.subtotal)}</b>
+              </div>
+              <div className="order-summary-row">
+                <span>Ongkos kirim</span>
+                <b>{order.delivery_fee === 0 ? 'GRATIS' : formatRupiah(order.delivery_fee)}</b>
+              </div>
+              <div className="order-summary-row is-total">
+                <span>Total pembayaran</span>
+                <strong>{formatRupiah(order.total)}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="modal-actions order-detail-actions">
+          <button
+            type="button"
+            className={`button-outline order-detail-verify-btn ${hashStateClass}`}
+            onClick={onVerify}
+            disabled={verifyBusy}
+          >
+            {verifyBusy ? <LoaderCircle size={15} className="spin" /> : verifyResult === true ? <CheckCircle2 size={15} /> : <FileCheck2 size={15} />}
+            {verifyBusy ? 'Memverifikasi...' : verifyResult === true ? 'Hash valid' : verifyResult === false ? 'Verifikasi ulang' : 'Verify hash'}
+          </button>
+          <button type="button" className="button-primary" onClick={onClose}>
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function OrdersPage({ notify, userId, onExplore }: { notify: (message: string, tone?: NonNullable<ToastState>['tone']) => void; userId: string; onExplore?: () => void }) {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [checking, setChecking] = useState<string | null>(null)
   const [verified, setVerified] = useState<Record<string, boolean>>({})
+  const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
+
   const load = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase.from('orders').select('*, order_items(*)').order('created_at', { ascending: false })
-    if (error) notify(error.message, 'error')
+    const { data, error } = await supabase.from('orders').select('*, order_items(*)').eq('user_id', userId).order('created_at', { ascending: false })
+    if (error) {
+      notify(error.message, 'error')
+    } else {
+      setVerified({})
+    }
     setOrders((data ?? []) as Order[])
     setLoading(false)
-  }, [notify])
+  }, [notify, userId])
+
   useEffect(() => { void load() }, [load])
+
   const verify = async (id: string) => {
     setChecking(id)
     const { data, error } = await supabase.rpc('verify_order_integrity', { p_order_id: id })
     setChecking(null)
     if (error) notify(error.message, 'error')
-    else { setVerified((current) => ({ ...current, [id]: Boolean(data) })); notify(data ? 'Integritas data pesanan valid.' : 'Hash tidak cocok. Data mungkin berubah.', data ? 'success' : 'error') }
+    else {
+      setVerified((current) => ({ ...current, [id]: Boolean(data) }))
+      notify(data ? 'Integritas data pesanan valid.' : 'Hash tidak cocok. Data mungkin berubah.', data ? 'success' : 'error')
+    }
   }
-  return <section className="page-section section-wrap"><div className="page-title-row"><div><div className="eyebrow"><span /> YOUR GHARDECIA JOURNEY</div><h1>Pesanan <em>saya.</em></h1><p>Terima kasih sudah memilih Ghardecia. Pantau pesanan dan statusnya di sini.</p></div><button className="button-outline" onClick={() => void load()}><LoaderCircle size={15} /> Refresh</button></div>{loading ? <div className="page-loading"><LoaderCircle size={22} className="spin" /> Memuat pesanan...</div> : orders.length ? <div className="orders-list">{orders.map((order) => <article className="order-card" key={order.id}><div className="order-card-head"><div><span className="order-id">{shortOrderId(order.id)}</span><small>{formatDate(order.created_at)}</small></div><StatusBadge status={order.status} /></div><div className="order-items-list">{order.order_items?.map((item) => <div key={item.id}><span>{item.quantity}× {item.product_name}</span><strong>{formatRupiah(item.line_total)}</strong></div>)}</div><div className="order-card-foot"><div><small>Total pembayaran</small><strong>{formatRupiah(order.total)}</strong></div><div className="order-card-actions"><button className="text-link small" onClick={() => void verify(order.id)} disabled={checking === order.id}>{checking === order.id ? <LoaderCircle size={14} className="spin" /> : <ShieldCheck size={15} />} {verified[order.id] ? 'Integrity valid' : 'Verify SHA-256'}</button><span className="payment-label">{order.payment_method === 'cod' ? 'Bayar di tempat' : 'Transfer bank'}</span></div></div></article>)}</div> : <div className="empty-orders"><div className="empty-icon"><Package size={25} /></div><h3>Belum ada pesanan.</h3><p>Pesanan pertamamu mungkin tinggal satu roti lagi.</p><span className="tiny-note">Kembali ke menu dan temukan favoritmu.</span></div>}</section>
-}
 
+
+
+  const statusCounts: Record<'all' | OrderStatus, number> = {
+    all: orders.length,
+    pending: 0,
+    confirmed: 0,
+    processing: 0,
+    ready: 0,
+    completed: 0,
+    cancelled: 0,
+  }
+  for (const order of orders) {
+    statusCounts[order.status] += 1
+  }
+
+  const normalizedQuery = searchQuery.trim().toLowerCase()
+  const filteredOrders = orders.filter((order) => {
+    if (statusFilter !== 'all' && order.status !== statusFilter) return false
+    if (!normalizedQuery) return true
+    const matchesId = order.id.toLowerCase().includes(normalizedQuery) || shortOrderId(order.id).toLowerCase().includes(normalizedQuery)
+    const matchesName = order.customer_name.toLowerCase().includes(normalizedQuery)
+    const matchesItem = (order.order_items ?? []).some((item) => item.product_name.toLowerCase().includes(normalizedQuery))
+    return matchesId || matchesName || matchesItem
+  })
+
+  const activeOrder = selectedOrder ? (orders.find((order) => order.id === selectedOrder.id) ?? selectedOrder) : null
+
+  return (
+    <section className="page-section section-wrap customer-orders-section">
+      <div className="page-title-row">
+        <div>
+          <div className="eyebrow"><span /> YOUR GHARDECIA JOURNEY</div>
+          <h1>Pesanan <em>saya.</em></h1>
+          <p>Pantau status dan rincian pesananmu di sini.</p>
+        </div>
+        <RefreshButton onClick={load} loading={loading} label="Refresh" />
+      </div>
+
+      {loading ? (
+        <div className="page-loading"><LoaderCircle size={22} className="spin" /> Memuat pesanan...</div>
+      ) : orders.length ? (
+        <>
+          <div className="customer-orders-toolbar">
+            <div className="customer-orders-filters" role="tablist" aria-label="Filter status pesanan">
+              {customerOrderFilters.map((filter) => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === filter.value}
+                  className={statusFilter === filter.value ? 'customer-filter-pill active' : 'customer-filter-pill'}
+                  onClick={() => setStatusFilter(filter.value)}
+                >
+                  <span>{filter.label}</span>
+                  <b>{statusCounts[filter.value]}</b>
+                </button>
+              ))}
+            </div>
+
+            <div className="customer-orders-search">
+              <Search size={14} />
+              <input
+                type="text"
+                role="searchbox"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Cari pesanan..."
+                aria-label="Cari pesanan"
+              />
+              {searchQuery && (
+                <button type="button" className="customer-search-clear" onClick={() => setSearchQuery('')} aria-label="Hapus pencarian">
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {filteredOrders.length ? (
+            <div className="orders-list customer-orders-list">
+              {filteredOrders.map((order) => {
+                const items = order.order_items ?? []
+                const visibleItems = items.slice(0, 3)
+                const remainingItems = Math.max(0, items.length - visibleItems.length)
+                const isCod = order.payment_method === 'cod'
+
+                return (
+                  <article className="order-card customer-order-card" key={order.id}>
+                    <div className="customer-order-head">
+                      <div className="customer-order-id-group">
+                        <button
+                          type="button"
+                          className="customer-order-id-btn"
+                          onClick={() => setSelectedOrder(order)}
+                          title="Lihat detail pesanan"
+                        >
+                          {shortOrderId(order.id)}
+                        </button>
+                        <small>{formatDate(order.created_at)}</small>
+                      </div>
+                      <StatusBadge status={order.status} />
+                    </div>
+
+                    <div className="customer-order-items">
+                      {visibleItems.length ? (
+                        visibleItems.map((item) => (
+                          <div className="customer-order-item-row" key={item.id}>
+                            <span>{item.quantity}{'\u00d7'} {item.product_name}</span>
+                            <strong>{formatRupiah(item.line_total)}</strong>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="customer-order-no-items">Detail item belum tersedia.</p>
+                      )}
+                      {remainingItems > 0 && (
+                        <button type="button" className="customer-more-items" onClick={() => setSelectedOrder(order)}>
+                          +{remainingItems} menu lainnya
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="customer-order-foot">
+                      <div className="customer-order-total">
+                        <small>Total {'\u00b7'} {isCod ? 'COD' : 'Transfer bank'}</small>
+                        <strong>{formatRupiah(order.total)}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="customer-detail-btn"
+                        onClick={() => setSelectedOrder(order)}
+                      >
+                        <Eye size={13} />
+                        <span>Detail</span>
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="customer-orders-empty-filter">
+              <Search size={20} />
+              <h3>Tidak ada pesanan yang cocok</h3>
+              <p>Coba ganti filter status atau kata kunci pencarian.</p>
+              <button
+                type="button"
+                className="button-outline"
+                onClick={() => { setStatusFilter('all'); setSearchQuery('') }}
+              >
+                Reset filter
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="empty-orders">
+          <div className="empty-icon"><Package size={25} /></div>
+          <h3>Belum ada pesanan.</h3>
+          <p>Pesanan pertamamu mungkin tinggal satu roti lagi.</p>
+          {onExplore ? (
+            <button className="button-primary empty-cta" onClick={onExplore}>
+              Jelajahi menu <ArrowRight size={15} />
+            </button>
+          ) : (
+            <span className="tiny-note">Kembali ke menu dan temukan favoritmu.</span>
+          )}
+        </div>
+      )}
+
+      {activeOrder && (
+        <CustomerOrderDetailModal
+          order={activeOrder}
+          verifyBusy={checking === activeOrder.id}
+          verifyResult={verified[activeOrder.id]}
+          onVerify={() => void verify(activeOrder.id)}
+          onClose={() => setSelectedOrder(null)}
+          notify={notify}
+        />
+      )}
+    </section>
+  )
+}
+// === GHARDECIA USER ORDERS V1 END ===
 function StatusBadge({ status }: { status: OrderStatus }) {
   const labels: Record<OrderStatus, string> = { pending: 'Menunggu', confirmed: 'Dikonfirmasi', processing: 'Diproses', ready: 'Siap diantar', completed: 'Selesai', cancelled: 'Dibatalkan' }
   return <span className={`status-badge status-${status}`}><span />{labels[status]}</span>
 }
 
+// === GHARDECIA ORDER MANAGEMENT V1 START ===
+const orderStatusOptions: { value: OrderStatus; label: string }[] = [
+  { value: 'pending', label: 'Menunggu' },
+  { value: 'confirmed', label: 'Dikonfirmasi' },
+  { value: 'processing', label: 'Diproses' },
+  { value: 'ready', label: 'Siap diantar' },
+  { value: 'completed', label: 'Selesai' },
+  { value: 'cancelled', label: 'Dibatalkan' },
+]
+
+type OrderFloatingMenuStyle = {
+  top?: number
+  bottom?: number
+  left: number
+  minWidth: number
+  maxHeight: number
+  transformOrigin: string
+}
+
+function formatOrderDateTime(iso: string) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '-'
+  return date.toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function OrderStatusDropdown({
+  value,
+  onChange,
+  busy = false,
+  ariaLabel = 'Ubah status pesanan',
+  fullWidth = false,
+}: {
+  value: OrderStatus
+  onChange: (status: OrderStatus) => void
+  busy?: boolean
+  ariaLabel?: string
+  fullWidth?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, orderStatusOptions.findIndex((item) => item.value === value)))
+  const [menuStyle, setMenuStyle] = useState<OrderFloatingMenuStyle | null>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLUListElement>(null)
+
+  const current = orderStatusOptions.find((item) => item.value === value) ?? orderStatusOptions[0]
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current
+    if (!trigger) return
+    const rect = trigger.getBoundingClientRect()
+    const estimatedHeight = 238
+    const menuWidth = Math.max(rect.width, 168)
+    const spaceBelow = window.innerHeight - rect.bottom - 12
+    const spaceAbove = rect.top - 12
+    const openUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow
+    const left = Math.min(Math.max(8, rect.left), window.innerWidth - menuWidth - 8)
+    const maxHeight = Math.max(140, Math.min(260, openUpward ? spaceAbove - 6 : spaceBelow - 6))
+    setMenuStyle(
+      openUpward
+        ? { bottom: window.innerHeight - rect.top + 6, left, minWidth: menuWidth, maxHeight, transformOrigin: 'bottom left' }
+        : { top: rect.bottom + 6, left, minWidth: menuWidth, maxHeight, transformOrigin: 'top left' }
+    )
+  }, [])
+
+  useEffect(() => {
+    if (busy) setOpen(false)
+  }, [busy])
+
+  useEffect(() => {
+    if (!open) return
+    setActiveIndex(Math.max(0, orderStatusOptions.findIndex((item) => item.value === value)))
+    updatePosition()
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (wrapRef.current?.contains(target) || menuRef.current?.contains(target)) return
+      setOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        setOpen(false)
+      }
+    }
+    const onScroll = (event: Event) => {
+      if (menuRef.current?.contains(event.target as Node)) return
+      setOpen(false)
+    }
+    const onResize = () => updatePosition()
+
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown, true)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onResize)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown, true)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [open, value, updatePosition])
+
+  const selectOption = (next: OrderStatus) => {
+    setOpen(false)
+    if (next !== value) onChange(next)
+  }
+
+  return (
+    <div className={`catalog-sort-wrap order-status-dropdown ${fullWidth ? 'full-width' : ''} ${open ? 'open' : ''}`} ref={wrapRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        disabled={busy}
+        className={`catalog-sort-trigger order-status-trigger status-trigger-${value} ${fullWidth ? 'full-width' : ''} ${open ? 'open' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        onClick={() => setOpen((prev) => !prev)}
+        onKeyDown={(event) => {
+          if (busy) return
+          if (event.key === 'ArrowDown') {
+            event.preventDefault()
+            if (!open) setOpen(true)
+            else setActiveIndex((idx) => (idx + 1) % orderStatusOptions.length)
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault()
+            if (!open) setOpen(true)
+            else setActiveIndex((idx) => (idx - 1 + orderStatusOptions.length) % orderStatusOptions.length)
+          } else if ((event.key === 'Enter' || event.key === ' ') && open) {
+            event.preventDefault()
+            selectOption(orderStatusOptions[activeIndex].value)
+          } else if (event.key === 'Tab' && open) {
+            setOpen(false)
+          }
+        }}
+      >
+        <span className="order-status-trigger-label">
+          <span className={`order-status-dot dot-${value}`} />
+          <span>{current.label}</span>
+        </span>
+        {busy
+          ? <LoaderCircle size={13} className="spin order-status-busy-icon" />
+          : <ChevronDown size={14} className={`catalog-sort-chevron ${open ? 'open' : ''}`} />}
+      </button>
+
+      {open && menuStyle && createPortal(
+        <ul
+          ref={menuRef}
+          className="catalog-sort-menu order-status-menu"
+          style={menuStyle}
+          role="listbox"
+          aria-label="Pilihan status pesanan"
+          data-lenis-prevent
+        >
+          {orderStatusOptions.map((option, index) => {
+            const selected = option.value === value
+            const active = index === activeIndex
+            return (
+              <li key={option.value} role="none">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={`catalog-sort-option order-status-option ${selected ? 'selected' : ''} ${active ? 'active' : ''}`}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => selectOption(option.value)}
+                >
+                  <span className="order-status-option-label">
+                    <span className={`order-status-dot dot-${option.value}`} />
+                    <span>{option.label}</span>
+                  </span>
+                  {selected && <Check size={13} />}
+                </button>
+              </li>
+            )
+          })}
+        </ul>,
+        document.body
+      )}
+    </div>
+  )
+}
+
+function OrderDetailModal({
+  order,
+  statusBusy,
+  verifyBusy,
+  verifyResult,
+  onStatusChange,
+  onVerify,
+  onClose,
+  notify,
+}: {
+  order: Order
+  statusBusy: boolean
+  verifyBusy: boolean
+  verifyResult?: boolean
+  onStatusChange: (status: OrderStatus) => void
+  onVerify: () => void
+  onClose: () => void
+  notify: (message: string, tone?: NonNullable<ToastState>['tone']) => void
+}) {
+  const [copiedField, setCopiedField] = useState<'id' | 'phone' | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useScrollLock(true)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [onClose])
+
+  const copyText = async (value: string, field: 'id' | 'phone', label: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value)
+      } else {
+        const helper = document.createElement('textarea')
+        helper.value = value
+        helper.style.position = 'fixed'
+        helper.style.opacity = '0'
+        document.body.appendChild(helper)
+        helper.select()
+        document.execCommand('copy')
+        document.body.removeChild(helper)
+      }
+      setCopiedField(field)
+      notify(`${label} berhasil disalin.`)
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopiedField(null), 1800)
+    } catch {
+      notify(`Gagal menyalin ${label.toLowerCase()}.`, 'error')
+    }
+  }
+
+  const items = order.order_items ?? []
+  const totalQty = items.reduce((sum, item) => sum + item.quantity, 0)
+  const isCod = order.payment_method === 'cod'
+  const hashStateClass = verifyResult === true ? 'is-valid' : verifyResult === false ? 'is-invalid' : ''
+  const hashStateText = verifyResult === true ? 'SHA-256 valid' : verifyResult === false ? 'Hash tidak cocok' : 'Belum diverifikasi'
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div className="product-modal order-detail-modal" data-lenis-prevent role="dialog" aria-modal="true" aria-label={`Detail pesanan ${shortOrderId(order.id)}`}>
+        <div className="modal-title-row">
+          <div className="order-detail-title-group">
+            <span className="eyebrow-mini">DETAIL PESANAN</span>
+            <div className="order-detail-heading-line">
+              <h2>{shortOrderId(order.id)}</h2>
+              <StatusBadge status={order.status} />
+            </div>
+            <p className="order-detail-subtitle">{formatOrderDateTime(order.created_at)}</p>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Tutup detail pesanan">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="order-detail-body" data-lenis-prevent>
+          <div className="order-detail-top-bar">
+            <div className="order-detail-id-box">
+              <span className="order-detail-label">ORDER ID LENGKAP</span>
+              <div className="order-detail-copy-row">
+                <code>{order.id}</code>
+                <button
+                  type="button"
+                  className="order-copy-btn"
+                  onClick={() => void copyText(order.id, 'id', 'Order ID')}
+                  title="Salin Order ID"
+                >
+                  {copiedField === 'id' ? <Check size={13} /> : <Copy size={13} />}
+                  <span>{copiedField === 'id' ? 'Disalin' : 'Salin'}</span>
+                </button>
+              </div>
+            </div>
+            <div className="order-detail-status-box">
+              <span className="order-detail-label">UBAH STATUS</span>
+              <OrderStatusDropdown
+                value={order.status}
+                onChange={onStatusChange}
+                busy={statusBusy}
+                ariaLabel={`Ubah status pesanan ${shortOrderId(order.id)}`}
+                fullWidth
+              />
+            </div>
+          </div>
+
+          <div className="order-detail-grid">
+            <div className="order-detail-card">
+              <h3><UserRound size={15} /> Pelanggan & Pengiriman</h3>
+              <div className="order-detail-field">
+                <span>Nama penerima</span>
+                <strong>{order.customer_name}</strong>
+              </div>
+              <div className="order-detail-field">
+                <span>Nomor WhatsApp / Telepon</span>
+                <div className="order-detail-copy-row">
+                  <strong className="order-detail-phone">
+                    <Phone size={13} /> {order.phone}
+                  </strong>
+                  <button
+                    type="button"
+                    className="order-copy-btn"
+                    onClick={() => void copyText(order.phone, 'phone', 'Nomor telepon')}
+                    title="Salin nomor telepon"
+                  >
+                    {copiedField === 'phone' ? <Check size={13} /> : <Copy size={13} />}
+                    <span>{copiedField === 'phone' ? 'Disalin' : 'Salin'}</span>
+                  </button>
+                </div>
+              </div>
+              <div className="order-detail-field">
+                <span>Alamat pengiriman</span>
+                <p className="order-detail-address">
+                  <MapPin size={13} />
+                  <span>{order.delivery_address}</span>
+                </p>
+              </div>
+              <div className="order-detail-field">
+                <span>Catatan pesanan</span>
+                <p className={order.notes.trim() ? 'order-detail-notes' : 'order-detail-notes is-empty'}>
+                  {order.notes.trim() ? order.notes : 'Tidak ada catatan tambahan.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="order-detail-card">
+              <h3>{isCod ? <Banknote size={15} /> : <CreditCard size={15} />} Pembayaran & Keamanan</h3>
+              <div className="order-detail-field">
+                <span>Metode pembayaran</span>
+                <strong>{isCod ? 'Bayar di tempat (COD)' : 'Transfer bank'}</strong>
+                <small>{isCod ? 'Dibayar tunai saat pesanan diterima' : 'Konfirmasi pembayaran manual'}</small>
+              </div>
+              <div className="order-detail-field">
+                <span>Waktu pesanan masuk</span>
+                <strong>{formatOrderDateTime(order.created_at)}</strong>
+              </div>
+              <div className="order-detail-field">
+                <span>ID pelanggan</span>
+                <code className="order-detail-mono">{order.user_id}</code>
+              </div>
+              <div className="order-detail-field">
+                <div className="order-detail-hash-head">
+                  <span>Integrity hash (SHA-256)</span>
+                  <span className={`order-hash-chip ${hashStateClass}`}>
+                    {verifyResult === true ? <CheckCircle2 size={12} /> : <ShieldCheck size={12} />}
+                    {hashStateText}
+                  </span>
+                </div>
+                <code className="order-detail-hash">
+                  {order.integrity_hash || 'Hash belum tersedia untuk pesanan ini.'}
+                </code>
+              </div>
+            </div>
+          </div>
+
+          <div className="order-detail-items-card">
+            <div className="order-detail-items-head">
+              <h3><ShoppingBag size={15} /> Item pesanan</h3>
+              <span className="order-detail-count">{totalQty} pcs {'\u00b7'} {items.length} menu</span>
+            </div>
+            {items.length ? (
+              <div className="order-detail-items-list">
+                {items.map((item) => (
+                  <div className="order-detail-item-row" key={item.id}>
+                    <div>
+                      <strong>{item.product_name}</strong>
+                      <small>{item.quantity} {'\u00d7'} {formatRupiah(item.unit_price)}</small>
+                    </div>
+                    <b>{formatRupiah(item.line_total)}</b>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="order-detail-empty-items">Detail item pesanan tidak ditemukan.</p>
+            )}
+
+            <div className="order-detail-summary">
+              <div className="order-summary-row">
+                <span>Subtotal</span>
+                <b>{formatRupiah(order.subtotal)}</b>
+              </div>
+              <div className="order-summary-row">
+                <span>Ongkos kirim</span>
+                <b>{order.delivery_fee === 0 ? 'GRATIS' : formatRupiah(order.delivery_fee)}</b>
+              </div>
+              <div className="order-summary-row is-total">
+                <span>Total pembayaran</span>
+                <strong>{formatRupiah(order.total)}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="modal-actions order-detail-actions">
+          <button
+            type="button"
+            className={`button-outline order-detail-verify-btn ${hashStateClass}`}
+            onClick={onVerify}
+            disabled={verifyBusy}
+          >
+            {verifyBusy ? <LoaderCircle size={15} className="spin" /> : verifyResult === true ? <CheckCircle2 size={15} /> : <FileCheck2 size={15} />}
+            {verifyBusy ? 'Memverifikasi...' : verifyResult === true ? 'Hash valid' : verifyResult === false ? 'Verifikasi ulang' : 'Verify hash'}
+          </button>
+          <button type="button" className="button-primary" onClick={onClose}>
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+// === GHARDECIA ORDER MANAGEMENT V1 END ===
 function AdminPage({ products, reloadProducts, notify }: { products: Product[]; reloadProducts: () => Promise<void>; notify: (message: string, tone?: NonNullable<ToastState>['tone']) => void }) {
-  const [tab, setTab] = useState<'overview' | 'products' | 'orders' | 'crypto'>('overview')
+  const [tab, setTab] = useState<'overview' | 'products' | 'orders' | 'crypto'>(() => {
+    if (typeof window === 'undefined') return 'overview'
+    try {
+      const saved = window.sessionStorage.getItem('ghardecia_admin_tab')
+      if (saved === 'overview' || saved === 'products' || saved === 'orders' || saved === 'crypto') return saved
+    } catch {
+      // Abaikan jika sessionStorage dibatasi
+    }
+    return 'overview'
+  })
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      window.sessionStorage.setItem('ghardecia_admin_tab', tab)
+    } catch {
+      // Abaikan jika sessionStorage dibatasi
+    }
+  }, [tab])
   const [orders, setOrders] = useState<Order[]>([])
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
@@ -415,6 +1796,8 @@ function AdminPage({ products, reloadProducts, notify }: { products: Product[]; 
   const [saving, setSaving] = useState(false)
   const [verified, setVerified] = useState<Record<string, boolean>>({})
   const [verifyBusy, setVerifyBusy] = useState<string | null>(null)
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
+  const [statusBusyId, setStatusBusyId] = useState<string | null>(null)
 
   const loadOrders = useCallback(async () => {
     setOrdersLoading(true)
@@ -445,7 +1828,9 @@ function AdminPage({ products, reloadProducts, notify }: { products: Product[]; 
   }
 
   const updateStatus = async (orderId: string, status: OrderStatus) => {
+    setStatusBusyId(orderId)
     const { error } = await supabase.from('orders').update({ status, updated_at: new Date().toISOString() }).eq('id', orderId)
+    setStatusBusyId(null)
     if (error) notify(error.message, 'error')
     else { notify('Status pesanan diperbarui.'); await loadOrders() }
   }
@@ -460,6 +1845,7 @@ function AdminPage({ products, reloadProducts, notify }: { products: Product[]; 
 
   const totalRevenue = orders.filter((order) => order.status !== 'cancelled').reduce((sum, order) => sum + order.total, 0)
   const activeOrders = orders.filter((order) => !['completed', 'cancelled'].includes(order.status)).length
+  const activeOrder = selectedOrder ? (orders.find((order) => order.id === selectedOrder.id) ?? selectedOrder) : null
   const navItems: { key: typeof tab; label: string; icon: LucideIcon }[] = [
     { key: 'overview', label: 'Overview', icon: SlidersHorizontal },
     { key: 'products', label: 'Produk', icon: CakeSlice },
@@ -467,18 +1853,127 @@ function AdminPage({ products, reloadProducts, notify }: { products: Product[]; 
     { key: 'crypto', label: 'Crypto Lab', icon: ShieldCheck },
   ]
 
-  return <section className="admin-section section-wrap"><div className="admin-heading"><div><div className="eyebrow"><span /> GHARDECIA CONTROL ROOM</div><h1>Admin <em>workspace.</em></h1><p>Kelola toko, produk, pesanan, dan pengujian keamanan dalam satu tempat.</p></div><span className="admin-session"><span /> ADMIN SESSION ACTIVE</span></div><div className="admin-layout"><aside className="admin-sidebar"><div className="admin-side-label">WORKSPACE</div>{navItems.map(({ key, label, icon: Icon }) => <button key={key} className={tab === key ? 'admin-nav active' : 'admin-nav'} onClick={() => setTab(key)}><Icon size={17} />{label}{key === 'orders' && activeOrders > 0 && <span className="admin-nav-count">{activeOrders}</span>}</button>)}<div className="admin-side-bottom"><div className="admin-side-avatar"><ShieldCheck size={17} /></div><div><strong>Ghardecia Admin</strong><small>Administrator</small></div></div></aside><div className="admin-content">
-    {tab === 'overview' && <div className="admin-pane"><div className="admin-pane-title"><div><span className="eyebrow-mini">GOOD DAY, ADMIN</span><h2>Store overview</h2><p>Ringkasan performa toko saat ini.</p></div><button className="button-outline" onClick={() => { void reloadProducts(); void loadOrders() }}><LoaderCircle size={15} /> Refresh data</button></div><div className="stats-grid"><StatCard icon={ShoppingBag} label="Total pesanan" value={String(orders.length)} note="Semua transaksi" /><StatCard icon={Clock3} label="Perlu diproses" value={String(activeOrders)} note="Pesanan aktif" /><StatCard icon={CakeSlice} label="Produk aktif" value={String(products.filter((product) => product.is_available).length)} note="Di katalog" /><StatCard icon={Banknote} label="Total nilai pesanan" value={formatRupiah(totalRevenue)} note="Tidak termasuk pembatalan" /></div><div className="admin-lower-grid"><div className="admin-panel-card"><div className="panel-card-head"><div><h3>Pesanan terbaru</h3><p>Aktivitas transaksi terakhir</p></div><button className="text-link small" onClick={() => setTab('orders')}>Lihat semua <ArrowRight size={14} /></button></div>{orders.slice(0, 5).map((order) => <div className="mini-order-row" key={order.id}><div className="mini-order-icon"><ShoppingBag size={16} /></div><div className="mini-order-info"><strong>{shortOrderId(order.id)}</strong><small>{order.customer_name} · {formatDate(order.created_at)}</small></div><div className="mini-order-right"><strong>{formatRupiah(order.total)}</strong><StatusBadge status={order.status} /></div></div>)}{!orders.length && <div className="compact-empty">Belum ada pesanan masuk.</div>}</div><div className="admin-panel-card admin-shortcut-card"><div className="panel-card-head"><div><h3>Quick actions</h3><p>Akses cepat untuk operasional</p></div><Sparkles size={18} /></div><button onClick={() => { setEditing(null); setCreateOpen(true) }}><span><Plus size={16} /></span><div><strong>Tambah produk</strong><small>Masukkan menu baru ke katalog</small></div><ChevronRight size={17} /></button><button onClick={() => setTab('orders')}><span><Package size={16} /></span><div><strong>Kelola pesanan</strong><small>Perbarui status pesanan pelanggan</small></div><ChevronRight size={17} /></button><button onClick={() => setTab('crypto')}><span><ShieldCheck size={16} /></span><div><strong>Jalankan Crypto Lab</strong><small>Lindungi foto dengan AES dan steganografi</small></div><ChevronRight size={17} /></button></div></div></div>}
+  return <section className="admin-section section-wrap"><div className="admin-layout"><aside className="admin-sidebar" data-lenis-prevent><div className="admin-side-label">WORKSPACE</div>{navItems.map(({ key, label, icon: Icon }) => <button key={key} className={tab === key ? 'admin-nav active' : 'admin-nav'} onClick={() => setTab(key)}><Icon size={17} />{label}{key === 'orders' && activeOrders > 0 && <span className="admin-nav-count">{activeOrders}</span>}</button>)}<div className="admin-side-bottom"><div className="admin-side-avatar"><ShieldCheck size={17} /></div><div><strong>Ghardecia Admin</strong><small>Administrator</small></div></div></aside><div className="admin-content">
+    {tab === 'overview' && <div className="admin-pane"><div className="admin-pane-title"><div><span className="eyebrow-mini">GOOD DAY, ADMIN</span><h2>Store overview</h2><p>Ringkasan performa toko saat ini.</p></div><RefreshButton onClick={() => { void reloadProducts(); void loadOrders() }} loading={ordersLoading} label="Refresh data" /></div><div className="stats-grid"><StatCard icon={ShoppingBag} label="Total pesanan" value={String(orders.length)} note="Semua transaksi" /><StatCard icon={Clock3} label="Perlu diproses" value={String(activeOrders)} note="Pesanan aktif" /><StatCard icon={CakeSlice} label="Produk aktif" value={String(products.filter((product) => product.is_available).length)} note="Di katalog" /><StatCard icon={Banknote} label="Total nilai pesanan" value={formatRupiah(totalRevenue)} note="Tidak termasuk pembatalan" /></div><div className="admin-lower-grid"><div className="admin-panel-card"><div className="panel-card-head"><div><h3>Pesanan terbaru</h3><p>Aktivitas transaksi terakhir</p></div><button className="text-link small" onClick={() => setTab('orders')}>Lihat semua <ArrowRight size={14} /></button></div>{orders.slice(0, 5).map((order) => <div className="mini-order-row" key={order.id}><div className="mini-order-icon"><ShoppingBag size={16} /></div><div className="mini-order-info"><strong>{shortOrderId(order.id)}</strong><small>{order.customer_name} · {formatDate(order.created_at)}</small></div><div className="mini-order-right"><strong>{formatRupiah(order.total)}</strong><StatusBadge status={order.status} /></div></div>)}{!orders.length && <div className="compact-empty">Belum ada pesanan masuk.</div>}</div><div className="admin-panel-card admin-shortcut-card"><div className="panel-card-head"><div><h3>Quick actions</h3><p>Akses cepat untuk operasional</p></div><Sparkles size={18} /></div><button onClick={() => { setEditing(null); setCreateOpen(true) }}><span><Plus size={16} /></span><div><strong>Tambah produk</strong><small>Masukkan menu baru ke katalog</small></div><ChevronRight size={17} /></button><button onClick={() => setTab('orders')}><span><Package size={16} /></span><div><strong>Kelola pesanan</strong><small>Perbarui status pesanan pelanggan</small></div><ChevronRight size={17} /></button><button onClick={() => setTab('crypto')}><span><ShieldCheck size={16} /></span><div><strong>Jalankan Crypto Lab</strong><small>Lindungi foto dengan AES dan steganografi</small></div><ChevronRight size={17} /></button></div></div></div>}
     {tab === 'products' && <div className="admin-pane"><div className="admin-pane-title"><div><span className="eyebrow-mini">YOUR PRODUCT COLLECTION</span><h2>Kelola produk</h2><p>Atur menu, harga, stok, dan visibilitas produk.</p></div><button className="button-primary" onClick={() => { setEditing(null); setCreateOpen(true) }}><Plus size={16} /> Tambah produk</button></div><div className="admin-product-list">{products.map((product) => <div className="admin-product-row" key={product.id}><img src={productImageSource(product.image_url)} alt={product.name} /><div className="admin-product-info"><strong>{product.name}</strong><small>{product.category} · {formatRupiah(product.price)}</small><span className={product.is_available ? 'availability available' : 'availability'}>{product.is_available ? '● Tampil di katalog' : '● Disembunyikan'} · Stok {product.stock}</span></div><div className="admin-product-actions"><button className="button-outline compact" onClick={() => { setEditing(product); setCreateOpen(true) }}>Edit</button><button className="icon-button danger-icon" onClick={() => void deleteProduct(product)} title="Hapus"><Trash2 size={16} /></button></div></div>)}</div></div>}
-    {tab === 'orders' && <div className="admin-pane"><div className="admin-pane-title"><div><span className="eyebrow-mini">ORDER MANAGEMENT</span><h2>Kelola pesanan</h2><p>Konfirmasi pembayaran dan perbarui proses pesanan.</p></div><button className="button-outline" onClick={() => void loadOrders()}><LoaderCircle size={15} /> Refresh</button></div>{ordersLoading ? <div className="page-loading"><LoaderCircle size={20} className="spin" /> Memuat...</div> : <div className="admin-orders-table"><div className="table-header"><span>ORDER / CUSTOMER</span><span>DATE</span><span>TOTAL</span><span>STATUS</span><span>ACTION</span></div>{orders.map((order) => <div className="table-row" key={order.id}><div className="table-order-cell"><strong>{shortOrderId(order.id)}</strong><small>{order.customer_name}<br />{order.phone}</small><small>{order.order_items?.map((item) => `${item.quantity}× ${item.product_name}`).join(', ')}</small></div><span className="table-date">{formatDate(order.created_at)}</span><strong className="table-total">{formatRupiah(order.total)}</strong><div className="table-status"><StatusBadge status={order.status} /><select value={order.status} onChange={(event) => void updateStatus(order.id, event.target.value as OrderStatus)} aria-label="Ubah status pesanan"><option value="pending">Menunggu</option><option value="confirmed">Dikonfirmasi</option><option value="processing">Diproses</option><option value="ready">Siap diantar</option><option value="completed">Selesai</option><option value="cancelled">Dibatalkan</option></select></div><button className="verify-mini" onClick={() => void verifyOrder(order.id)} disabled={verifyBusy === order.id}>{verifyBusy === order.id ? <LoaderCircle size={15} className="spin" /> : verified[order.id] ? <CheckCircle2 size={15} /> : <FileCheck2 size={15} />}<small>{verified[order.id] ? 'Valid' : 'Verify hash'}</small></button></div>)}{!orders.length && <div className="compact-empty">Belum ada pesanan untuk ditampilkan.</div>}</div>}</div>}
+    {tab === 'orders' && <div className="admin-pane"><div className="admin-pane-title"><div><span className="eyebrow-mini">ORDER MANAGEMENT</span><h2>Kelola pesanan</h2><p>Konfirmasi pembayaran, ubah status, dan periksa detail pesanan.</p></div><RefreshButton onClick={loadOrders} loading={ordersLoading} label="Refresh" /></div>{ordersLoading ? <div className="page-loading"><LoaderCircle size={20} className="spin" /> Memuat...</div> : <div className="admin-orders-table"><div className="table-header"><span>ORDER / CUSTOMER</span><span>DATE</span><span>TOTAL</span><span>STATUS</span><span>ACTION</span></div>{orders.map((order) => {
+      const verifyState = verified[order.id]
+      const verifyClass = verifyState === true ? 'is-valid' : verifyState === false ? 'is-invalid' : ''
+      const itemsSummary = order.order_items?.map((item) => `${item.quantity}${'\u00d7'} ${item.product_name}`).join(', ')
+      return <div className="table-row" key={order.id}><div className="table-order-cell"><button type="button" className="table-order-id-btn" onClick={() => setSelectedOrder(order)} title="Lihat detail pesanan">{shortOrderId(order.id)}</button><small className="table-customer-meta"><strong>{order.customer_name}</strong> {'\u00b7'} {order.phone}</small>{itemsSummary && <small className="table-items-preview">{itemsSummary}</small>}<small className="table-payment-note">{order.payment_method === 'cod' ? 'COD' : 'Transfer bank'}{order.notes.trim() ? ` ${'\u00b7'} Ada catatan` : ''}</small></div><span className="table-date">{formatDate(order.created_at)}</span><strong className="table-total">{formatRupiah(order.total)}</strong><div className="table-status"><OrderStatusDropdown value={order.status} busy={statusBusyId === order.id} ariaLabel={`Ubah status pesanan ${shortOrderId(order.id)}`} onChange={(nextStatus) => void updateStatus(order.id, nextStatus)} /></div><div className="table-order-actions"><button type="button" className="order-action-btn" onClick={() => setSelectedOrder(order)}><Eye size={13} /><span>Detail</span></button><button type="button" className={`verify-mini ${verifyClass}`} onClick={() => void verifyOrder(order.id)} disabled={verifyBusy === order.id}>{verifyBusy === order.id ? <LoaderCircle size={13} className="spin" /> : verifyState === true ? <CheckCircle2 size={13} /> : <FileCheck2 size={13} />}<small>{verifyState === true ? 'Valid' : verifyState === false ? 'Tidak cocok' : 'Verify hash'}</small></button></div></div>
+    })}{!orders.length && <div className="compact-empty">Belum ada pesanan untuk ditampilkan.</div>}</div>}</div>}
     {tab === 'crypto' && <CryptoLab />}
-    </div></div>{createOpen && <ProductModal product={editing} saving={saving} onClose={() => { setCreateOpen(false); setEditing(null) }} onSave={saveProduct} />}</section>
+    </div></div>{createOpen && <ProductModal product={editing} saving={saving} onClose={() => { setCreateOpen(false); setEditing(null) }} onSave={saveProduct} />}{activeOrder && <OrderDetailModal order={activeOrder} statusBusy={statusBusyId === activeOrder.id} verifyBusy={verifyBusy === activeOrder.id} verifyResult={verified[activeOrder.id]} onStatusChange={(status) => void updateStatus(activeOrder.id, status)} onVerify={() => void verifyOrder(activeOrder.id)} onClose={() => setSelectedOrder(null)} notify={notify} />}</section>
 }
 
 function StatCard({ icon: Icon, label, value, note }: { icon: LucideIcon; label: string; value: string; note: string }) {
   return <div className="stat-card"><div className="stat-top"><span>{label}</span><Icon size={17} /></div><strong>{value}</strong><small>{note}</small></div>
 }
 
+// === GHARDECIA PRODUCT CATEGORY DROPDOWN V1 START ===
+const productModalCategories = categories.filter((categoryItem) => categoryItem !== 'Semua')
+
+function ProductCategoryDropdown({ id, value, onChange }: {
+  id?: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, productModalCategories.indexOf(value)))
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const current = productModalCategories.includes(value) ? value : (productModalCategories[0] ?? value)
+
+  useEffect(() => {
+    if (!open) return
+    setActiveIndex(Math.max(0, productModalCategories.indexOf(current)))
+    const onPointerDown = (event: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        setOpen(false)
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [open, current])
+
+  const selectOption = (next: string) => {
+    onChange(next)
+    setOpen(false)
+  }
+
+  return (
+    <div className={`catalog-sort-wrap product-category-dropdown ${open ? 'open' : ''}`} ref={wrapRef}>
+      <button
+        id={id}
+        type="button"
+        className={`catalog-sort-trigger product-category-trigger ${open ? 'open' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault()
+            if (!open) {
+              setOpen(true)
+            } else {
+              setActiveIndex((idx) => (idx + 1) % productModalCategories.length)
+            }
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault()
+            if (!open) {
+              setOpen(true)
+            } else {
+              setActiveIndex((idx) => (idx - 1 + productModalCategories.length) % productModalCategories.length)
+            }
+          } else if ((event.key === 'Enter' || event.key === ' ') && open) {
+            event.preventDefault()
+            if (productModalCategories[activeIndex]) {
+              selectOption(productModalCategories[activeIndex])
+            }
+          } else if (event.key === 'Tab' && open) {
+            setOpen(false)
+          }
+        }}
+      >
+        <span className="product-category-value">{current}</span>
+        <ChevronDown size={15} className={`catalog-sort-chevron ${open ? 'open' : ''}`} />
+      </button>
+      {open && (
+        <ul className="catalog-sort-menu product-category-menu" role="listbox" aria-label="Pilih kategori produk" data-lenis-prevent>
+          {productModalCategories.map((option, index) => {
+            const selected = option === current
+            const active = index === activeIndex
+            return (
+              <li key={option} role="none">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={`catalog-sort-option ${selected ? 'selected' : ''} ${active ? 'active' : ''}`}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => selectOption(option)}
+                >
+                  <span>{option}</span>
+                  {selected && <Check size={14} />}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
+// === GHARDECIA PRODUCT CATEGORY DROPDOWN V1 END ===
 function ProductModal({ product, saving, onClose, onSave }: { product: Product | null; saving: boolean; onClose: () => void; onSave: (form: { id?: string; name: string; category: string; description: string; price: number; stock: number; image_url: string; is_featured: boolean; is_available: boolean }) => void }) {
   const [name, setName] = useState(product?.name ?? '')
   const [category, setCategory] = useState(product?.category ?? 'Roti')
@@ -544,17 +2039,152 @@ function ProductModal({ product, saving, onClose, onSave }: { product: Product |
     onSave({ ...(product ? { id: product.id } : {}), name: name.trim(), category, description: description.trim(), price: Number(price), stock: Number(stock), image_url: value, is_featured: featured, is_available: available })
   }
 
+  useScrollLock(true)
   const selectedAssetName = assets.find((asset) => imageUrl === 'ghardecia-asset:' + asset.id)?.filename
 
-  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><div className="product-modal"><div className="modal-title-row"><div><span className="eyebrow-mini">PRODUCT EDITOR</span><h2>{product ? 'Edit product' : 'Add a new treat'}</h2></div><button className="icon-button" onClick={onClose}><X size={18} /></button></div><form onSubmit={submit} className="product-edit-form"><div className="form-grid"><div className="full"><label>Nama produk</label><input value={name} onChange={(event) => setName(event.target.value)} required minLength={2} placeholder="Contoh: Roti Sobek Cokelat" /></div><div><label>Kategori</label><select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.filter((categoryItem) => categoryItem !== 'Semua').map((item) => <option key={item}>{item}</option>)}</select></div><div><label>Harga (Rupiah)</label><input type="number" min="0" value={price} onChange={(event) => setPrice(event.target.value)} required /></div><div><label>Stok</label><input type="number" min="0" value={stock} onChange={(event) => setStock(event.target.value)} required /></div><div className="full secure-product-image-field"><label>Foto produk (URL HTTP/HTTPS atau galeri Drive)</label><input type="url" value={imageUrl.startsWith('ghardecia-asset:') ? '' : imageUrl} onChange={(event) => { setImageUrl(event.target.value); setAssetPreview(''); setImageError('') }} placeholder="https://alamat-gambar.jpg" /><small className="crypto-file-note">Foto produk hanya boleh memakai URL gambar atau aset terenkripsi dari Drive. Upload file lokal dinonaktifkan pada form produk.</small><div className="crypto-actions"><button type="button" className="button-outline" onClick={() => void openAssetPicker()}><ImagePlus size={15} /> Buka galeri foto Drive</button><span>Nama file ditampilkan otomatis setelah didekripsi.</span></div>
-      {selectedAssetName && <p className="crypto-file-note"><LockKeyhole size={14} /> Dipilih dari Drive: {selectedAssetName}</p>}
-      {assetPreview && <img className="secure-product-preview" src={assetPreview} alt="Pratinjau foto produk yang sudah didekripsi" />}
-      {assetError && <p className="crypto-error">{assetError}</p>}
-      {imageError && <p className="crypto-error">{imageError}</p>}
-      {assetPickerOpen && <div className="secure-asset-picker"><div className="secure-picker-heading"><strong>Galeri Drive · 12 foto terbaru</strong><button type="button" className="text-link small" onClick={() => setAssetPickerOpen(false)}>Tutup</button></div>{assetLoading ? <span className="crypto-file-note"><LoaderCircle size={14} className="spin" /> Memuat gambar dan mendekripsi preview...</span> : assets.length ? <div className="secure-picker-gallery">{assets.map((asset) => <button type="button" className="secure-picker-card" key={asset.id} onClick={() => chooseAsset(asset)}><span className="secure-picker-image">{assetPreviews[asset.id] ? <img src={assetPreviews[asset.id]} alt={asset.filename} /> : <LockKeyhole size={20} />}</span><strong>{asset.filename}</strong><small>{(asset.byte_size / 1024).toFixed(1)} KB · AES-256-GCM</small></button>)}</div> : !assetError ? <p className="crypto-file-note">Belum ada aset Drive dari Crypto Lab. Buat dan simpan file terenkripsi terlebih dahulu.</p> : null}</div>}
-    </div><div className="full"><label>Deskripsi</label><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="Ceritakan rasa dan keunikan produk..." /></div></div><div className="toggle-row"><label><input type="checkbox" checked={featured} onChange={(event) => setFeatured(event.target.checked)} /> Produk favorit</label><label><input type="checkbox" checked={available} onChange={(event) => setAvailable(event.target.checked)} /> Tampilkan di katalog</label></div><div className="modal-actions"><button type="button" className="button-outline" onClick={onClose}>Batal</button><button type="submit" className="button-primary" disabled={saving}>{saving ? <LoaderCircle size={16} className="spin" /> : <Check size={16} />} Simpan produk</button></div></form></div></div>
-}
+  return (
+    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div className="product-modal product-editor-modal" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Editor produk">
+        <div className="modal-title-row">
+          <div>
+            <span className="eyebrow-mini">PRODUCT EDITOR</span>
+            <h2>{product ? 'Edit product' : 'Add a new treat'}</h2>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Tutup editor produk">
+            <X size={18} />
+          </button>
+        </div>
 
+        <form onSubmit={submit} className="product-edit-form">
+          <div className="product-edit-body" data-lenis-prevent>
+            <div className="form-grid product-form-grid">
+              <div className="full">
+                <label htmlFor="product-name">Nama produk</label>
+                <input
+                  id="product-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                  minLength={2}
+                  placeholder="Contoh: Roti Sobek Cokelat"
+                />
+              </div>
+
+              <div className="full product-meta-row">
+                <div>
+                  <label htmlFor="product-category-select">Kategori</label>
+                  <ProductCategoryDropdown
+                    id="product-category-select"
+                    value={category}
+                    onChange={setCategory}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="product-price">Harga (Rupiah)</label>
+                  <input
+                    id="product-price"
+                    type="number"
+                    min="0"
+                    value={price}
+                    onChange={(event) => setPrice(event.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="product-stock">Stok</label>
+                  <input
+                    id="product-stock"
+                    type="number"
+                    min="0"
+                    value={stock}
+                    onChange={(event) => setStock(event.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="full secure-product-image-field">
+                <label htmlFor="product-image-url">Foto produk (URL HTTP/HTTPS atau galeri Drive)</label>
+                <input
+                  id="product-image-url"
+                  type="url"
+                  value={imageUrl.startsWith('ghardecia-asset:') ? '' : imageUrl}
+                  onChange={(event) => { setImageUrl(event.target.value); setAssetPreview(''); setImageError('') }}
+                  placeholder="https://alamat-gambar.jpg"
+                />
+                <small className="crypto-file-note">Foto produk hanya boleh memakai URL gambar atau aset terenkripsi dari Drive. Upload file lokal dinonaktifkan pada form produk.</small>
+                <div className="crypto-actions">
+                  <button type="button" className="button-outline" onClick={() => void openAssetPicker()}>
+                    <ImagePlus size={15} /> Buka galeri foto Drive
+                  </button>
+                  <span>Nama file ditampilkan otomatis setelah didekripsi.</span>
+                </div>
+                {selectedAssetName && <p className="crypto-file-note"><LockKeyhole size={14} /> Dipilih dari Drive: {selectedAssetName}</p>}
+                {assetPreview && <img className="secure-product-preview" src={assetPreview} alt="Pratinjau foto produk yang sudah didekripsi" />}
+                {assetError && <p className="crypto-error">{assetError}</p>}
+                {imageError && <p className="crypto-error">{imageError}</p>}
+                {assetPickerOpen && (
+                  <div className="secure-asset-picker" data-lenis-prevent>
+                    <div className="secure-picker-heading">
+                      <strong>Galeri Drive {'\u00b7'} 12 foto terbaru</strong>
+                      <button type="button" className="text-link small" onClick={() => setAssetPickerOpen(false)}>Tutup</button>
+                    </div>
+                    {assetLoading ? (
+                      <span className="crypto-file-note"><LoaderCircle size={14} className="spin" /> Memuat gambar dan mendekripsi preview...</span>
+                    ) : assets.length ? (
+                      <div className="secure-picker-gallery">
+                        {assets.map((asset) => (
+                          <button type="button" className="secure-picker-card" key={asset.id} onClick={() => chooseAsset(asset)}>
+                            <span className="secure-picker-image">
+                              {assetPreviews[asset.id] ? <img src={assetPreviews[asset.id]} alt={asset.filename} /> : <LockKeyhole size={20} />}
+                            </span>
+                            <strong>{asset.filename}</strong>
+                            <small>{(asset.byte_size / 1024).toFixed(1)} KB {'\u00b7'} AES-256-GCM</small>
+                          </button>
+                        ))}
+                      </div>
+                    ) : !assetError ? (
+                      <p className="crypto-file-note">Belum ada aset Drive dari Crypto Lab. Buat dan simpan file terenkripsi terlebih dahulu.</p>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+
+              <div className="full">
+                <label htmlFor="product-description">Deskripsi</label>
+                <textarea
+                  id="product-description"
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  rows={3}
+                  placeholder="Ceritakan rasa dan keunikan produk..."
+                />
+              </div>
+            </div>
+
+            <div className="toggle-row">
+              <label>
+                <input type="checkbox" checked={featured} onChange={(event) => setFeatured(event.target.checked)} />
+                <span>Produk favorit</span>
+              </label>
+              <label>
+                <input type="checkbox" checked={available} onChange={(event) => setAvailable(event.target.checked)} />
+                <span>Tampilkan di katalog</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="modal-actions">
+            <button type="button" className="button-outline" onClick={onClose}>Batal</button>
+            <button type="submit" className="button-primary" disabled={saving}>
+              {saving ? <LoaderCircle size={16} className="spin" /> : <Check size={16} />} Simpan produk
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
 type CryptoTab = 'workflow' | 'inspect' | 'drive'
 
 function createEmptyCryptoWorkflow(): CryptoWorkflowSnapshot {
@@ -934,16 +2564,47 @@ function ImageDifferenceViewer({ originalBlob, resultBlob }: { originalBlob: Blo
 }
 
 function CryptoComparisonCharts({ originalBytes, resultBytes, changedPercent }: { originalBytes: number; resultBytes: number; changedPercent: number }) {
-  const maxSize = Math.max(originalBytes, resultBytes, 1)
-  return <div className="crypto-chart-grid">
-    <div className="crypto-chart-card"><div><strong>Ukuran file</strong><small>Perbandingan sebelum dan sesudah metadata ditulis</small></div>
-      <div className="crypto-chart-row"><span>Asli</span><div className="crypto-chart-track"><i style={{ width: (originalBytes / maxSize * 100) + '%' }} /></div><b>{(originalBytes / 1024).toFixed(1)} KB</b></div>
-      <div className="crypto-chart-row"><span>Hasil</span><div className="crypto-chart-track"><i style={{ width: (resultBytes / maxSize * 100) + '%' }} /></div><b>{(resultBytes / 1024).toFixed(1)} KB</b></div>
-    </div>
-    <div className="crypto-chart-card"><div><strong>Perubahan piksel</strong><small>Proporsi piksel RGB yang berubah karena LSB</small></div><div className="crypto-chart-gauge"><div style={{ width: Math.min(100, Math.max(0, changedPercent)) + '%' }} /><strong>{changedPercent.toFixed(4)}%</strong></div><small className="crypto-chart-footnote">Semakin kecil persentasenya, semakin sedikit piksel berbeda.</small></div>
-  </div>
-}
+  const maxBytes = Math.max(originalBytes, resultBytes, 1)
+  const originalWidth = Math.max(6, Math.round((originalBytes / maxBytes) * 100))
+  const resultWidth = Math.max(6, Math.round((resultBytes / maxBytes) * 100))
+  const safeChanged = Math.max(0, Math.min(100, changedPercent))
+  const unchangedPercent = Math.max(0, 100 - safeChanged)
+  const formatKb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`
 
+  return (
+    <div className="crypto-chart-grid">
+      <div className="crypto-chart-card">
+        <div className="crypto-chart-head">
+          <strong>Perbandingan ukuran file</strong>
+          <span>Asli vs Hasil</span>
+        </div>
+        <div className="crypto-bar-row">
+          <div className="crypto-bar-meta"><span>Gambar asli</span><b>{formatKb(originalBytes)}</b></div>
+          <div className="crypto-bar-track"><div className="crypto-bar-fill" style={{ width: `${originalWidth}%` }} /></div>
+        </div>
+        <div className="crypto-bar-row">
+          <div className="crypto-bar-meta"><span>Gambar hasil</span><b>{formatKb(resultBytes)}</b></div>
+          <div className="crypto-bar-track"><div className="crypto-bar-fill result" style={{ width: `${resultWidth}%` }} /></div>
+        </div>
+      </div>
+
+      <div className="crypto-chart-card">
+        <div className="crypto-chart-head">
+          <strong>Distribusi perubahan piksel</strong>
+          <span>{safeChanged.toFixed(2)}% berubah</span>
+        </div>
+        <div className="crypto-bar-row">
+          <div className="crypto-bar-meta"><span>Piksel tetap sama</span><b>{unchangedPercent.toFixed(2)}%</b></div>
+          <div className="crypto-bar-track"><div className="crypto-bar-fill result" style={{ width: `${unchangedPercent}%` }} /></div>
+        </div>
+        <div className="crypto-bar-row">
+          <div className="crypto-bar-meta"><span>Piksel termodifikasi</span><b>{safeChanged.toFixed(2)}%</b></div>
+          <div className="crypto-bar-track"><div className="crypto-bar-fill delta" style={{ width: `${Math.max(safeChanged > 0 ? 4 : 0, safeChanged)}%` }} /></div>
+        </div>
+      </div>
+    </div>
+  )
+}
 function CryptoHistoryPanel({ history }: { history: CryptoHistoryEntry[] }) {
   return <section className="crypto-history-panel">
     <div className="crypto-module-heading"><div><span className="eyebrow-mini">LOCAL ACTIVITY</span><h3>Riwayat proses</h3><p>Daftar ini dipertahankan setelah reload sampai tombol Reset digunakan.</p></div><span className="crypto-algo-pill">{history.length} RIWAYAT</span></div>
@@ -1072,12 +2733,831 @@ function EncryptedDriveLab() {
   return <div className="crypto-module">
     <div className="crypto-module-heading"><div><span className="eyebrow-mini">GOOGLE DRIVE ASSET LIBRARY</span><h3>Galeri file terenkripsi</h3><p>Nama normal didekripsi dari metadata Supabase ketika galeri dimuat. Klik preview untuk mengambil dan mendekripsi gambar sementara.</p></div><span className="crypto-algo-pill">SERVER DECRYPT</span></div>
     <div className="crypto-info-grid"><div><strong>Penyimpanan</strong><p>Folder Drive berisi UUID.enc, bukan nama asli ataupun data PNG terbuka.</p></div><div><strong>Metadata</strong><p>Nama file normal tersimpan sebagai ciphertext AES-GCM di Supabase.</p></div><div><strong>Pratinjau</strong><p>Gambar didekripsi di backend saat diminta, lalu dikirim sebagai blob ke browser admin.</p></div></div>
-    <div className="crypto-actions"><button className="button-primary" onClick={() => void refresh()} disabled={loading}>{loading ? <LoaderCircle size={15} className="spin" /> : <LoaderCircle size={15} />} Muat galeri Drive</button><span>{assets.length} gambar terdaftar di Ghardecia</span></div>
+    <div className="crypto-actions"><RefreshButton className="button-primary" size={15} loading={loading} onClick={refresh} label="Muat galeri Drive" /><span>{assets.length} gambar terdaftar di Ghardecia</span></div>
     {error && <p className="crypto-error">{error}</p>}
     {assets.length ? <div className="crypto-drive-gallery">{assets.map((asset) => <article className={selected?.id === asset.id ? 'crypto-drive-card selected' : 'crypto-drive-card'} key={asset.id}><div className="crypto-drive-card-preview">{selected?.id === asset.id && preview ? <img src={preview} alt={asset.filename} /> : <LockKeyhole size={23} />}</div><div><strong>{asset.filename}</strong><small>{(asset.byte_size / 1024).toFixed(1)} KB · {new Date(asset.created_at).toLocaleString('id-ID')}</small><code>{asset.id}.enc</code></div><button className="button-outline compact" onClick={() => void openPreview(asset)} disabled={openingId === asset.id}>{openingId === asset.id ? <LoaderCircle size={14} className="spin" /> : <KeyRound size={14} />} Dekripsi & lihat</button></article>)}</div> : !loading && !error ? <div className="crypto-steg-placeholder secure-empty"><LockKeyhole size={26} /><strong>Belum ada file terenkripsi</strong><span>Gunakan langkah Proses Gambar dan simpan file .enc ke Drive.</span></div> : null}
     {preview && selected && <div className="secure-decrypted-preview"><div><strong>Pratinjau hasil dekripsi</strong><span>{selected.filename} · {selected.mime_type}</span></div><img src={preview} alt={selected.filename} /><a className="button-outline crypto-download" href={preview} download={selected.filename}><Download size={15} /> Simpan gambar normal</a></div>}
     <div className="crypto-warning"><ShieldCheck size={17} /><p><strong>Catatan galeri:</strong> galeri hanya menampilkan aset yang dibuat melalui Crypto Lab dan tercatat di Supabase, bukan semua file manual dalam folder Drive. Pilih aset di sini untuk dipakai sebagai foto produk.</p></div>
   </div>
+}
+
+let activeScrollLocks = 0
+
+function useScrollLock(active: boolean) {
+  const lenis = useLenis()
+  useEffect(() => {
+    if (!active) return
+    activeScrollLocks += 1
+    document.documentElement.classList.add('modal-open')
+    lenis?.stop()
+    return () => {
+      activeScrollLocks = Math.max(0, activeScrollLocks - 1)
+      if (activeScrollLocks === 0) {
+        document.documentElement.classList.remove('modal-open')
+        lenis?.start()
+      }
+    }
+  }, [active, lenis])
+}
+
+function getCustomerProductMeta(category: string) {
+  const cat = category.toLowerCase()
+  if (cat.includes('roti') || cat.includes('bread')) {
+    return {
+      serving: 'Nikmat hangat atau bersama kopi',
+      occasion: 'Cocok untuk sarapan dan bekal',
+    }
+  }
+  if (cat.includes('pastry') || cat.includes('croissant') || cat.includes('danish')) {
+    return {
+      serving: 'Paling pas disantap segar',
+      occasion: 'Teman teh dan waktu santai',
+    }
+  }
+  if (cat.includes('donat') || cat.includes('donut')) {
+    return {
+      serving: 'Lembut langsung siap dinikmati',
+      occasion: 'Favorit camilan keluarga',
+    }
+  }
+  if (cat.includes('hamper') || cat.includes('box') || cat.includes('gift')) {
+    return {
+      serving: 'Dikemas rapi siap diberikan',
+      occasion: 'Pilihan hadiah momen spesial',
+    }
+  }
+  if (cat.includes('dessert') || cat.includes('cake') || cat.includes('kue') || cat.includes('tart') || cat.includes('brownie')) {
+    return {
+      serving: 'Nikmat dingin atau suhu ruang',
+      occasion: 'Pas untuk penutup dan perayaan',
+    }
+  }
+  return {
+    serving: 'Siap dinikmati setiap saat',
+    occasion: 'Cocok untuk camilan harian',
+  }
+}
+
+function ProductDetailModal({ product, inCartQty, onClose, onAddQuantity }: {
+  product: Product
+  inCartQty: number
+  onClose: () => void
+  onAddQuantity: (quantity: number) => void
+}) {
+  useScrollLock(true)
+
+  const remaining = Math.max(0, product.stock - inCartQty)
+  const [qty, setQty] = useState(1)
+
+  useEffect(() => {
+    setQty(1)
+  }, [product.id])
+
+  useEffect(() => {
+    if (remaining > 0 && qty > remaining) {
+      setQty(remaining)
+    }
+  }, [remaining, qty])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [onClose])
+
+  const meta = getCustomerProductMeta(product.category)
+  const stockState = product.stock < 1 ? 'empty' : product.stock <= 5 ? 'low' : 'ready'
+  const stockBadgeLabel = product.stock < 1 ? 'Habis' : product.stock <= 5 ? `Sisa ${product.stock} pcs` : 'Tersedia'
+  const stockSpecValue = product.stock < 1
+    ? 'Sedang habis'
+    : remaining === 0
+      ? `${product.stock} pcs (semua di keranjang)`
+      : product.stock <= 5
+        ? `Tinggal ${product.stock} pcs`
+        : `${product.stock} pcs siap pesan`
+  const descriptionText = product.description?.trim() || 'Dibuat segar setiap hari untuk menjaga rasa dan teksturnya tetap lembut saat tiba di tanganmu.'
+  const addLabel = product.stock < 1
+    ? 'Stok sedang habis'
+    : remaining === 0
+      ? 'Stok maks. di keranjang'
+      : qty > 1
+        ? `Tambah ${qty} · ${formatRupiah(product.price * qty)}`
+        : 'Tambah ke keranjang'
+  const footNote = product.stock < 1
+    ? 'Produk ini sedang kosong sementara.'
+    : remaining === 0
+      ? `Seluruh stok (${inCartQty} pcs) sudah ada di keranjang.`
+      : inCartQty > 0
+        ? `Tersedia ${remaining} pcs lagi yang bisa ditambahkan.`
+        : 'Pesanan langsung masuk ke keranjang belanja kamu.'
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div className="product-detail-modal customer-product-modal" data-lenis-prevent role="dialog" aria-modal="true" aria-label={`Detail ${product.name}`}>
+        <div className="modal-title-row">
+          <div>
+            <span className="eyebrow-mini">DETAIL MENU · {product.category.toUpperCase()}</span>
+            <h2>{product.name}</h2>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Tutup detail produk"><X size={18} /></button>
+        </div>
+        <div className="product-detail-layout">
+          <div className="product-detail-image">
+            <img src={productImageSource(product.image_url)} alt={product.name} />
+            <div className="customer-detail-badges">
+              {product.is_featured && <span className="product-tag"><Sparkles size={10} /> FAVORITE</span>}
+              <span className={`customer-stock-badge ${stockState}`}>{stockBadgeLabel}</span>
+            </div>
+            {product.stock < 1 && <span className="sold-overlay">Sold out</span>}
+          </div>
+          <div className="product-detail-info">
+            <div className="customer-price-row">
+              <strong className="product-detail-price">{formatRupiah(product.price)}</strong>
+              <div className="customer-price-pills">
+                {inCartQty > 0 && (
+                  <span className="customer-cart-pill">Di keranjang: {inCartQty}</span>
+                )}
+                <span className={`customer-highlight-pill ${product.is_featured ? 'featured' : ''}`}>
+                  <Sparkles size={11} />
+                  {product.is_featured ? 'Pilihan favorit' : 'Freshly baked'}
+                </span>
+              </div>
+            </div>
+            <p className="product-detail-desc">{descriptionText}</p>
+            <div className="customer-detail-specs">
+              <div className="customer-spec-card">
+                <span className="customer-spec-icon"><Package size={14} /></span>
+                <div>
+                  <span>Stok tersedia</span>
+                  <strong>{stockSpecValue}</strong>
+                </div>
+              </div>
+              <div className="customer-spec-card">
+                <span className="customer-spec-icon"><CakeSlice size={14} /></span>
+                <div>
+                  <span>Kategori</span>
+                  <strong>{product.category}</strong>
+                </div>
+              </div>
+              <div className="customer-spec-card">
+                <span className="customer-spec-icon"><Sparkles size={14} /></span>
+                <div>
+                  <span>Saran nikmati</span>
+                  <strong>{meta.serving}</strong>
+                </div>
+              </div>
+              <div className="customer-spec-card">
+                <span className="customer-spec-icon"><Truck size={14} /></span>
+                <div>
+                  <span>Layanan</span>
+                  <strong>Gratis ongkir min. Rp150.000</strong>
+                </div>
+              </div>
+            </div>
+            <ul className="customer-detail-highlights" aria-label="Keunggulan menu">
+              <li><Check size={13} /> <span>Dipanggang segar setiap hari</span></li>
+              <li><Check size={13} /> <span>{meta.occasion}</span></li>
+              <li><Check size={13} /> <span>{product.is_featured ? 'Termasuk salah satu menu favorit pelanggan' : 'Dikemas rapi agar kualitas tetap terjaga'}</span></li>
+            </ul>
+            <div className="customer-detail-actions">
+              {remaining > 0 && (
+                <div className="customer-detail-qty" role="group" aria-label="Jumlah pesanan">
+                  <button
+                    type="button"
+                    onClick={() => setQty((prev) => Math.max(1, prev - 1))}
+                    disabled={qty <= 1}
+                    aria-label="Kurangi jumlah"
+                  >
+                    <Minus size={13} />
+                  </button>
+                  <span>{qty}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQty((prev) => Math.min(remaining, prev + 1))}
+                    disabled={qty >= remaining}
+                    aria-label="Tambah jumlah"
+                  >
+                    <Plus size={13} />
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                className="button-primary customer-detail-add"
+                disabled={remaining < 1}
+                onClick={() => onAddQuantity(qty)}
+              >
+                <ShoppingBasket size={15} />
+                <span>{addLabel}</span>
+              </button>
+            </div>
+            <div className="customer-detail-footer">
+              <span className="customer-detail-reassure"><ShieldCheck size={13} /> {footNote}</span>
+              <button type="button" className="button-outline customer-detail-close" onClick={onClose}>Tutup</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc'
+
+const sortOptions: { value: SortOption; label: string }[] = [
+  { value: 'featured', label: 'Rekomendasi' },
+  { value: 'price-asc', label: 'Harga terendah' },
+  { value: 'price-desc', label: 'Harga tertinggi' },
+  { value: 'name-asc', label: 'Nama A–Z' },
+]
+
+function CatalogSortDropdown({ value, onChange }: {
+  value: SortOption
+  onChange: (value: SortOption) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, sortOptions.findIndex((item) => item.value === value)))
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const current = sortOptions.find((item) => item.value === value) ?? sortOptions[0]
+
+  useEffect(() => {
+    if (!open) return
+    setActiveIndex(Math.max(0, sortOptions.findIndex((item) => item.value === value)))
+    const onPointerDown = (event: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        setOpen(false)
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [open, value])
+
+  const selectOption = (next: SortOption) => {
+    onChange(next)
+    setOpen(false)
+  }
+
+  return (
+    <div className="catalog-sort-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className={`catalog-sort-trigger ${open ? 'open' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Urutkan produk"
+        onClick={() => setOpen((prev) => !prev)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault()
+            if (!open) {
+              setOpen(true)
+            } else {
+              setActiveIndex((idx) => (idx + 1) % sortOptions.length)
+            }
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault()
+            if (!open) {
+              setOpen(true)
+            } else {
+              setActiveIndex((idx) => (idx - 1 + sortOptions.length) % sortOptions.length)
+            }
+          } else if (event.key === 'Enter' && open) {
+            event.preventDefault()
+            selectOption(sortOptions[activeIndex].value)
+          }
+        }}
+      >
+        <span className="catalog-sort-label">
+          <ArrowUpDown size={14} />
+          <span>{current.label}</span>
+        </span>
+        <ChevronDown size={14} className={`catalog-sort-chevron ${open ? 'open' : ''}`} />
+      </button>
+      {open && (
+        <ul className="catalog-sort-menu" role="listbox" aria-label="Pilihan urutan produk">
+          {sortOptions.map((option, index) => {
+            const selected = option.value === value
+            const active = index === activeIndex
+            return (
+              <li key={option.value} role="none">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={`catalog-sort-option ${selected ? 'selected' : ''} ${active ? 'active' : ''}`}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => selectOption(option.value)}
+                >
+                  <span>{option.label}</span>
+                  {selected && <Check size={13} />}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function RefreshButton({
+  onClick,
+  loading = false,
+  label = 'Refresh',
+  className = 'button-outline',
+  size = 15,
+  disabled = false,
+}: {
+  onClick: () => void | Promise<unknown>
+  loading?: boolean
+  label?: string
+  className?: string
+  size?: number
+  disabled?: boolean
+}) {
+  const [animating, setAnimating] = useState(false)
+  const loadingRef = useRef(loading)
+  const minDoneRef = useRef(true)
+  const timerRef = useRef<number | null>(null)
+  const shouldSpin = loading || animating
+
+  useEffect(() => {
+    loadingRef.current = loading
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      if (!loading) setAnimating(false)
+      return
+    }
+    if (loading) setAnimating(true)
+  }, [loading])
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const handleClick = () => {
+    if (disabled || loading) return
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      minDoneRef.current = false
+      setAnimating(true)
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+      timerRef.current = window.setTimeout(() => {
+        minDoneRef.current = true
+        timerRef.current = null
+      }, 450)
+    }
+    void onClick()
+  }
+
+  const handleIteration = () => {
+    if (!loadingRef.current && minDoneRef.current) {
+      setAnimating(false)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={`${className} refresh-button ${shouldSpin ? 'is-refreshing' : ''}`}
+      onClick={handleClick}
+      disabled={disabled}
+      aria-busy={shouldSpin}
+    >
+      <span className="refresh-icon-wrap" aria-hidden="true">
+        <RefreshCw
+          size={size}
+          className={`refresh-icon ${shouldSpin ? 'refresh-spinning' : ''}`}
+          onAnimationIteration={handleIteration}
+        />
+      </span>
+      <span>{label}</span>
+    </button>
+  )
+}
+
+type AdminPreviewStatus = 'all' | 'visible' | 'hidden' | 'empty'
+
+function AdminProductsPreviewPage({ products, loading, onReload, onBackToAdmin }: {
+  products: Product[]
+  loading: boolean
+  onReload: () => Promise<void>
+  onBackToAdmin: () => void
+}) {
+  const [selectedCategory, setSelectedCategory] = useState('Semua')
+  const [statusFilter, setStatusFilter] = useState<AdminPreviewStatus>('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState<SortOption>('featured')
+  const [inspected, setInspected] = useState<Product | null>(null)
+
+  const counts = useMemo(() => ({
+    all: products.length,
+    visible: products.filter((item) => item.is_available).length,
+    hidden: products.filter((item) => !item.is_available).length,
+    empty: products.filter((item) => item.stock < 1).length,
+  }), [products])
+
+  const filtered = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    const list = products.filter((item) => {
+      if (selectedCategory !== 'Semua' && item.category !== selectedCategory) return false
+      if (statusFilter === 'visible' && !item.is_available) return false
+      if (statusFilter === 'hidden' && item.is_available) return false
+      if (statusFilter === 'empty' && item.stock >= 1) return false
+      if (query && !item.name.toLowerCase().includes(query) && !item.category.toLowerCase().includes(query) && !(item.description ?? '').toLowerCase().includes(query)) {
+        return false
+      }
+      return true
+    })
+    switch (sortBy) {
+      case 'price-asc':
+        return [...list].sort((a, b) => a.price - b.price)
+      case 'price-desc':
+        return [...list].sort((a, b) => b.price - a.price)
+      case 'name-asc':
+        return [...list].sort((a, b) => a.name.localeCompare(b.name, 'id'))
+      default:
+        return [...list].sort((a, b) => Number(b.is_featured) - Number(a.is_featured))
+    }
+  }, [products, selectedCategory, statusFilter, searchQuery, sortBy])
+
+  const resetFilters = () => {
+    setSelectedCategory('Semua')
+    setStatusFilter('all')
+    setSearchQuery('')
+    setSortBy('featured')
+  }
+
+  return (
+    <section className="admin-section admin-preview-page section-wrap">
+      <div className="admin-preview-head">
+        <div>
+          <div className="eyebrow"><span /> TINJAU PRODUK</div>
+          <h1>Pratinjau <em>katalog produk.</em></h1>
+          <p>Halaman khusus admin untuk memeriksa foto, harga, deskripsi, stok, dan status tampil setiap produk tanpa fitur keranjang atau akun pelanggan.</p>
+        </div>
+        <div className="admin-preview-head-actions">
+          <RefreshButton onClick={onReload} loading={loading} label="Refresh" />
+          <button type="button" className="button-outline" onClick={onBackToAdmin}>
+            <ShieldCheck size={15} /> Dashboard admin
+          </button>
+        </div>
+      </div>
+
+      <div className="admin-preview-toolbar">
+        <div className="admin-preview-statuses" role="tablist" aria-label="Filter status produk">
+          <button type="button" className={statusFilter === 'all' ? 'admin-status-pill active' : 'admin-status-pill'} onClick={() => setStatusFilter('all')}>
+            Semua <span>{counts.all}</span>
+          </button>
+          <button type="button" className={statusFilter === 'visible' ? 'admin-status-pill active' : 'admin-status-pill'} onClick={() => setStatusFilter('visible')}>
+            Tampil <span>{counts.visible}</span>
+          </button>
+          <button type="button" className={statusFilter === 'hidden' ? 'admin-status-pill active' : 'admin-status-pill'} onClick={() => setStatusFilter('hidden')}>
+            Disembunyikan <span>{counts.hidden}</span>
+          </button>
+          <button type="button" className={statusFilter === 'empty' ? 'admin-status-pill active' : 'admin-status-pill'} onClick={() => setStatusFilter('empty')}>
+            Stok habis <span>{counts.empty}</span>
+          </button>
+        </div>
+        <div className="catalog-controls">
+          <div className="catalog-search">
+            <Search size={16} />
+            <input
+              aria-label="Cari produk untuk ditinjau"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Cari produk..."
+            />
+            {searchQuery && (
+              <button type="button" className="search-clear" onClick={() => setSearchQuery('')} aria-label="Hapus pencarian">
+                <X size={13} />
+              </button>
+            )}
+          </div>
+          <CatalogSortDropdown value={sortBy} onChange={setSortBy} />
+        </div>
+      </div>
+
+      <div className="category-row admin-preview-categories">
+        {categories.map((category) => (
+          <button
+            key={category}
+            type="button"
+            onClick={() => setSelectedCategory(category)}
+            className={selectedCategory === category ? 'category-chip selected' : 'category-chip'}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="loading-products"><LoaderCircle className="spin" size={22} /> Memuat daftar produk...</div>
+      ) : filtered.length ? (
+        <div className="product-grid admin-preview-grid">
+          {filtered.map((product, index) => (
+            <article className={`product-card admin-preview-card ${!product.is_available ? 'is-hidden-product' : ''}`} key={product.id} style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }}>
+              <div
+                className="product-image-wrap"
+                role="button"
+                tabIndex={0}
+                aria-label={`Tinjau ${product.name}`}
+                onClick={() => setInspected(product)}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    setInspected(product)
+                  }
+                }}
+              >
+                <img src={productImageSource(product.image_url)} alt={product.name} loading="lazy" />
+                <div className="admin-preview-badges">
+                  {product.is_featured && <span className="product-tag"><Sparkles size={10} /> FAVORITE</span>}
+                  <span className={`admin-vis-badge ${product.is_available ? 'visible' : 'hidden'}`}>
+                    {product.is_available ? 'Tampil' : 'Disembunyikan'}
+                  </span>
+                </div>
+                {product.stock < 1 && <span className="sold-overlay">Sold out</span>}
+              </div>
+              <div className="product-content">
+                <div className="product-category">{product.category}</div>
+                <div className="product-name-row">
+                  <button type="button" className="product-title-button" onClick={() => setInspected(product)}>
+                    <h3>{product.name}</h3>
+                  </button>
+                  <span className="product-price">{formatRupiah(product.price)}</span>
+                </div>
+                <p>{product.description || 'Belum ada deskripsi produk.'}</p>
+                <div className="product-bottom">
+                  <span>
+                    <span className={`stock-dot ${product.stock < 1 ? 'empty' : ''}`} />
+                    {product.stock > 0 ? `Stok · ${product.stock} pcs` : 'Stok habis'}
+                  </span>
+                  <button type="button" onClick={() => setInspected(product)}>
+                    Tinjau detail <ArrowRight size={13} />
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="empty-products">
+          <div className="empty-icon"><CakeSlice size={24} /></div>
+          <h3>{products.length ? 'Tidak ada produk yang cocok' : 'Belum ada produk'}</h3>
+          <p>{products.length ? 'Coba ubah kata kunci, kategori, atau filter status.' : 'Tambahkan produk terlebih dahulu dari dashboard admin.'}</p>
+          {products.length > 0 && <button type="button" className="button-outline empty-cta" onClick={resetFilters}>Reset filter</button>}
+        </div>
+      )}
+
+      <div className="catalog-bottom">
+        <span>Meninjau <strong>{filtered.length}</strong> dari {products.length} produk</span>
+        <button type="button" onClick={resetFilters}>Tampilkan semua <ArrowRight size={14} /></button>
+      </div>
+
+      {inspected && <AdminProductReviewModal product={inspected} onClose={() => setInspected(null)} />}
+    </section>
+  )
+}
+
+function AdminProductReviewModal({ product, onClose }: {
+  product: Product
+  onClose: () => void
+}) {
+  useScrollLock(true)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [onClose])
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div className="product-detail-modal admin-review-modal" data-lenis-prevent role="dialog" aria-modal="true" aria-label={`Tinjau ${product.name}`}>
+        <div className="modal-title-row">
+          <div>
+            <span className="eyebrow-mini">TINJAUAN PRODUK · {product.category.toUpperCase()}</span>
+            <h2>{product.name}</h2>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Tutup tinjauan produk"><X size={18} /></button>
+        </div>
+        <div className="product-detail-layout">
+          <div className="product-detail-image">
+            <img src={productImageSource(product.image_url)} alt={product.name} />
+            <div className="admin-preview-badges">
+              {product.is_featured && <span className="product-tag"><Sparkles size={10} /> FAVORITE</span>}
+              <span className={`admin-vis-badge ${product.is_available ? 'visible' : 'hidden'}`}>
+                {product.is_available ? 'Tampil' : 'Disembunyikan'}
+              </span>
+            </div>
+            {product.stock < 1 && <span className="sold-overlay">Sold out</span>}
+          </div>
+          <div className="product-detail-info">
+            <strong className="product-detail-price">{formatRupiah(product.price)}</strong>
+            <p className="product-detail-desc">{product.description || 'Belum ada deskripsi produk.'}</p>
+            <div className="admin-review-specs">
+              <div>
+                <span>Status katalog</span>
+                <strong>{product.is_available ? 'Tampil di katalog' : 'Disembunyikan'}</strong>
+              </div>
+              <div>
+                <span>Stok tersedia</span>
+                <strong>{product.stock > 0 ? `${product.stock} pcs` : 'Stok habis'}</strong>
+              </div>
+              <div>
+                <span>Kategori</span>
+                <strong>{product.category}</strong>
+              </div>
+              <div>
+                <span>Label unggulan</span>
+                <strong>{product.is_featured ? 'Favorit' : 'Reguler'}</strong>
+              </div>
+            </div>
+            <div className="admin-review-footer">
+              <span className="admin-review-note"><Package size={14} /> Mode baca-saja untuk pengecekan katalog.</span>
+              <button type="button" className="button-outline" onClick={onClose}>Tutup</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+type MenuFilter = 'all' | 'featured' | 'ready'
+
+function MenuPage({ products, loading, onReload, onAdd, onInspect, onBackHome }: {
+  products: Product[]
+  loading: boolean
+  onReload: () => Promise<void>
+  onAdd: (product: Product) => void
+  onInspect: (product: Product) => void
+  onBackHome: () => void
+}) {
+  const [selectedCategory, setSelectedCategory] = useState('Semua')
+  const [statusFilter, setStatusFilter] = useState<MenuFilter>('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState<SortOption>('featured')
+
+  const availableProducts = useMemo(
+    () => products.filter((item) => item.is_available),
+    [products]
+  )
+
+  const counts = useMemo(() => ({
+    all: availableProducts.length,
+    featured: availableProducts.filter((item) => item.is_featured).length,
+    ready: availableProducts.filter((item) => item.stock > 0).length,
+  }), [availableProducts])
+
+  const filtered = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    const list = availableProducts.filter((item) => {
+      if (selectedCategory !== 'Semua' && item.category !== selectedCategory) return false
+      if (statusFilter === 'featured' && !item.is_featured) return false
+      if (statusFilter === 'ready' && item.stock < 1) return false
+      if (
+        query &&
+        !item.name.toLowerCase().includes(query) &&
+        !item.category.toLowerCase().includes(query) &&
+        !(item.description ?? '').toLowerCase().includes(query)
+      ) {
+        return false
+      }
+      return true
+    })
+    switch (sortBy) {
+      case 'price-asc':
+        return [...list].sort((a, b) => a.price - b.price)
+      case 'price-desc':
+        return [...list].sort((a, b) => b.price - a.price)
+      case 'name-asc':
+        return [...list].sort((a, b) => a.name.localeCompare(b.name, 'id'))
+      default:
+        return [...list].sort((a, b) => Number(b.is_featured) - Number(a.is_featured))
+    }
+  }, [availableProducts, selectedCategory, statusFilter, searchQuery, sortBy])
+
+  const resetFilters = () => {
+    setSelectedCategory('Semua')
+    setStatusFilter('all')
+    setSearchQuery('')
+    setSortBy('featured')
+  }
+
+  return (
+    <section className="menu-page section-wrap">
+      <div className="menu-page-head">
+        <div>
+          <div className="eyebrow"><span /> KOLEKSI LENGKAP</div>
+          <h1>Semua <em>menu kami.</em></h1>
+          <p>Pilih roti, pastry, donat, dessert, dan hampers segar favoritmu. Klik foto atau nama produk untuk melihat detail sebelum menambahkan ke keranjang.</p>
+        </div>
+        <div className="menu-page-head-actions">
+          <RefreshButton onClick={onReload} loading={loading} label="Refresh" />
+          <button type="button" className="button-outline" onClick={onBackHome}>
+            <ArrowLeft size={15} /> Beranda
+          </button>
+        </div>
+      </div>
+
+      <div className="menu-page-toolbar">
+        <div className="menu-page-filters" role="tablist" aria-label="Filter tampilan menu">
+          <button type="button" className={statusFilter === 'all' ? 'menu-filter-pill active' : 'menu-filter-pill'} onClick={() => setStatusFilter('all')}>
+            Semua <span>{counts.all}</span>
+          </button>
+          <button type="button" className={statusFilter === 'featured' ? 'menu-filter-pill active' : 'menu-filter-pill'} onClick={() => setStatusFilter('featured')}>
+            Favorit <span>{counts.featured}</span>
+          </button>
+          <button type="button" className={statusFilter === 'ready' ? 'menu-filter-pill active' : 'menu-filter-pill'} onClick={() => setStatusFilter('ready')}>
+            Tersedia <span>{counts.ready}</span>
+          </button>
+        </div>
+        <div className="catalog-controls">
+          <div className="catalog-search">
+            <Search size={16} />
+            <input
+              aria-label="Cari menu"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Cari roti atau pastry..."
+            />
+            {searchQuery && (
+              <button type="button" className="search-clear" onClick={() => setSearchQuery('')} aria-label="Hapus pencarian">
+                <X size={13} />
+              </button>
+            )}
+          </div>
+          <CatalogSortDropdown value={sortBy} onChange={setSortBy} />
+        </div>
+      </div>
+
+      <div className="category-row menu-page-categories">
+        {categories.map((category) => (
+          <button
+            key={category}
+            type="button"
+            onClick={() => setSelectedCategory(category)}
+            className={selectedCategory === category ? 'category-chip selected' : 'category-chip'}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="loading-products"><LoaderCircle className="spin" size={22} /> Menyiapkan semua menu...</div>
+      ) : filtered.length ? (
+        <div className="product-grid">
+          {filtered.map((product, index) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              index={index}
+              onAdd={onAdd}
+              onInspect={onInspect}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="empty-products">
+          <div className="empty-icon"><CakeSlice size={24} /></div>
+          <h3>{availableProducts.length ? 'Belum ada menu yang cocok' : 'Menu sedang disiapkan'}</h3>
+          <p>{availableProducts.length ? 'Coba ubah kata kunci, kategori, atau filter tampilan.' : 'Pastikan Supabase lokal sudah berjalan dan data seed sudah dimasukkan.'}</p>
+          {availableProducts.length > 0 && (
+            <button type="button" className="button-outline empty-cta" onClick={resetFilters}>Reset filter</button>
+          )}
+        </div>
+      )}
+
+      <div className="catalog-bottom">
+        <span>Menampilkan <strong>{filtered.length}</strong> dari {availableProducts.length} menu</span>
+        <button type="button" onClick={resetFilters}>Tampilkan semua <ArrowRight size={14} /></button>
+      </div>
+    </section>
+  )
 }
 
 function slugify(value: string) {
