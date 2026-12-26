@@ -10,7 +10,7 @@ import {
   ImagePlus, KeyRound, Download, X, Wheat, type LucideIcon,
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
-import { addPngTextMetadata, compareImageQuality, embedLsbMessage, extractLsbPayload, readPngTextMetadata, sha256Hex } from './lib/crypto-suite'
+import { addPngTextMetadata, compareImageQuality, createImageDifferenceViews, embedLsbMessage, extractLsbPayload, readPngTextMetadata, sha256Hex } from './lib/crypto-suite'
 import { decryptEncryptedImage, encryptProtectedImage, fetchProtectedImage, listProtectedImages, productImageSource, storeEncryptedImage } from './lib/secure-media'
 import { clearCryptoHistory, loadCryptoHistory, loadCryptoWorkflow, saveCryptoWorkflow } from './lib/crypto-history'
 import type { CryptoHistoryEntry, CryptoWorkflowSnapshot } from './lib/crypto-history'
@@ -799,6 +799,7 @@ function CryptoLab() {
               <div><span>DELTA KANAL RGB</span><strong>{(workflow.analysis.changedChannels ?? 0).toLocaleString('id-ID')}</strong><small>Perubahan maksimum {workflow.analysis.maxDelta ?? 0} level / kanal</small></div>
             </div>
             <CryptoComparisonCharts originalBytes={workflow.analysis.originalBytes} resultBytes={workflow.analysis.stegoBytes} changedPercent={workflow.analysis.changedPixelPercent} />
+            {workflow.originalBlob && workflow.stegoBlob && <ImageDifferenceViewer originalBlob={workflow.originalBlob} resultBlob={workflow.stegoBlob} />}
             <div className="crypto-metadata-summary"><strong>Metadata yang ditulis ke file PNG</strong><div><span>Description</span><p>{workflow.description || '—'}</p></div><div><span>Author</span><p>{workflow.metadata.author || '—'}</p></div><div><span>Source / Origin</span><p>{workflow.metadata.source || '—'}</p></div><div><span>Copyright</span><p>{workflow.metadata.copyright || '—'}</p></div><div><span>SHA-256 fingerprint</span><code>{workflow.analysis.hash}</code></div></div>
             <div className="crypto-next-actions"><button className="button-outline" onClick={() => downloadBlob(workflow.stegoBlob!, workflow.outputName || 'ghardecia-protected.png')}><Download size={15} /> Simpan PNG lokal</button><button className="button-primary" onClick={goToEncryption}><ArrowRight size={15} /> Lanjut ke enkripsi nama file</button></div>
           </>}
@@ -835,6 +836,100 @@ function CryptoLab() {
       {activeTool === 'drive' && <EncryptedDriveLab />}
       <CryptoHistoryPanel history={history} />
     </div>
+  )
+}
+
+function ImageDifferenceViewer({ originalBlob, resultBlob }: { originalBlob: Blob; resultBlob: Blob }) {
+  const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<'mask' | 'overlay'>('mask')
+  const [view, setView] = useState<{
+    maskUrl: string
+    overlayUrl: string
+    width: number
+    height: number
+    changedPixels: number
+    totalPixels: number
+    changedPercent: number
+  } | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    let urls: string[] = []
+    setLoading(true)
+    setError('')
+    setView(null)
+    createImageDifferenceViews(originalBlob, resultBlob)
+      .then((result) => {
+        if (cancelled) return
+        const maskUrl = URL.createObjectURL(result.mask)
+        const overlayUrl = URL.createObjectURL(result.overlay)
+        urls = [maskUrl, overlayUrl]
+        setView({
+          maskUrl,
+          overlayUrl,
+          width: result.width,
+          height: result.height,
+          changedPixels: result.changedPixels,
+          totalPixels: result.totalPixels,
+          changedPercent: result.changedPercent,
+        })
+      })
+      .catch((cause) => {
+        if (!cancelled) setError(cause instanceof Error ? cause.message : 'Tidak dapat membuat visualisasi perbedaan.')
+      })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => {
+      cancelled = true
+      urls.forEach((url) => URL.revokeObjectURL(url))
+    }
+  }, [open, originalBlob, resultBlob])
+
+  return (
+    <section className="crypto-difference-panel">
+      <div className="crypto-difference-heading">
+        <div>
+          <span className="eyebrow-mini">VISUAL PIXEL DIFFERENCE</span>
+          <strong>Perjelas bagian gambar yang berubah</strong>
+          <small>Periksa posisi piksel yang benar-benar berbeda antara foto asli dan hasil.</small>
+        </div>
+        <button type="button" className="button-outline" onClick={() => setOpen((current) => !current)}>
+          {open ? <X size={14} /> : <ImagePlus size={14} />}
+          {open ? 'Tutup visualisasi' : 'Lihat peta perbedaan'}
+        </button>
+      </div>
+      {open && <>
+        <div className="crypto-difference-modes">
+          <button type="button" className={mode === 'mask' ? 'active' : ''} onClick={() => setMode('mask')}>Citra hitam-putih</button>
+          <button type="button" className={mode === 'overlay' ? 'active' : ''} onClick={() => setMode('overlay')}>Sorotan merah</button>
+        </div>
+        {loading && <p className="crypto-file-note"><LoaderCircle size={14} className="spin" /> Menghitung dan membuat peta perbedaan...</p>}
+        {error && <p className="crypto-error">{error}</p>}
+        {view && <>
+          <div className="crypto-difference-image-wrap">
+            <img
+              src={mode === 'mask' ? view.maskUrl : view.overlayUrl}
+              alt={mode === 'mask' ? 'Mask hitam putih piksel yang berubah' : 'Foto hasil dengan piksel berubah ditandai merah'}
+              className={mode === 'mask' ? 'crypto-difference-image mask' : 'crypto-difference-image overlay'}
+            />
+          </div>
+          <div className="crypto-difference-legend">
+            {mode === 'mask'
+              ? <><span><i className="difference-white" /> Putih: piksel RGB berubah</span><span><i className="difference-black" /> Hitam: tidak berubah</span></>
+              : <><span><i className="difference-red" /> Merah: posisi piksel berubah pada foto hasil</span><span>Area lain: tampilan foto hasil</span></>}
+          </div>
+          <div className="crypto-difference-stats">
+            <div><span>RESOLUSI</span><strong>{view.width} × {view.height}</strong></div>
+            <div><span>PIKSEL BERUBAH</span><strong>{view.changedPixels.toLocaleString('id-ID')}</strong></div>
+            <div><span>PERSENTASE</span><strong>{view.changedPercent.toFixed(4)}%</strong></div>
+            <div><span>TOTAL PIKSEL</span><strong>{view.totalPixels.toLocaleString('id-ID')}</strong></div>
+          </div>
+          <p className="crypto-difference-note">Setiap titik ditentukan dari perbandingan nilai RGB asli secara langsung. Tidak dibuat kotak area karena perubahan LSB biasanya tersebar pada titik-titik kecil; kotak besar dapat memberi gambaran lokasi yang keliru.</p>
+        </>}
+      </>}
+    </section>
   )
 }
 
@@ -934,6 +1029,7 @@ function ImageInspector() {
         <div className="crypto-module-heading"><div><span className="eyebrow-mini">PIXEL COMPARISON</span><h3>Perbandingan foto asli dan gambar uji</h3></div></div>
         <div className="crypto-steg-metrics crypto-metrics-five"><div><span>DIMENSI SAMA</span><strong>{inspection.comparison.sameDimensions ? 'Ya' : 'Tidak'}</strong><small>Foto asli vs file uji</small></div><div><span>MSE</span><strong>{inspection.comparison.mse === null ? 'N/A' : inspection.comparison.mse.toFixed(6)}</strong><small>Mean squared error</small></div><div><span>MAE</span><strong>{inspection.comparison.mae === null ? 'N/A' : inspection.comparison.mae.toFixed(6)}</strong><small>Mean absolute error</small></div><div><span>PSNR</span><strong>{inspection.comparison.psnr === null ? 'N/A' : inspection.comparison.psnr === Infinity ? '∞ dB' : inspection.comparison.psnr.toFixed(2) + ' dB'}</strong><small>Peak signal-to-noise ratio</small></div><div><span>PIXEL BERUBAH</span><strong>{inspection.comparison.changedPixelPercent === null ? 'N/A' : inspection.comparison.changedPixelPercent.toFixed(4) + '%'}</strong><small>{inspection.comparison.changedPixels === null ? 'Dimensi berbeda' : inspection.comparison.changedPixels.toLocaleString('id-ID') + ' piksel'}</small></div></div>
         {inspection.comparison.changedPixelPercent !== null && <CryptoComparisonCharts originalBytes={reference!.size} resultBytes={file!.size} changedPercent={inspection.comparison.changedPixelPercent} />}
+        {inspection.comparison.sameDimensions && reference && file && <ImageDifferenceViewer originalBlob={reference} resultBlob={file} />}
       </>}
       <div className="crypto-warning"><ShieldCheck size={17} /><p><strong>SHA-256 bukan Digital Signature.</strong> Ini checksum/fingerprint untuk mengidentifikasi perubahan file. Tanda tangan digital berbasis sertifikat memerlukan pasangan kunci dan sertifikat tersendiri, bukan field Description atau Origin.</p></div>
     </>}
