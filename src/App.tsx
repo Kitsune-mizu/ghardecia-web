@@ -172,7 +172,7 @@ function App() {
   return (
     <div className={`app-shell ${isAdminWorkspace ? 'app-shell-admin' : ''}`}>
       {!isAdminWorkspace && (
-        <div className="announcement"><Sparkles size={13} /> Freshly baked every day <span className="announcement-dot">·</span> Made with love in Bekasi</div>
+        <div className="announcement"><Sparkles size={13} /> Freshly baked every day <span className="announcement-dot">·</span> Made with love in Banjaran</div>
       )}
       {isAdminWorkspace ? (
         <AdminTopbar profile={profile} onSignOut={handleSignOut} onStorefront={() => setPage('shop')} />

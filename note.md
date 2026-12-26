@@ -50,3 +50,9 @@ simple:
 $supabase = Join-Path $env:USERPROFILE "scoop\shims\supabase.exe"
 cd A:\ghardecia-bakery
 & $supabase start
+
+
+
+$supabase = Join-Path $env:USERPROFILE 'scoop\shims\supabase.exe'
+Test-Path $supabase
+& $supabase functions serve media-assets --env-file supabase/functions/media-assets/.env
