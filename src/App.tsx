@@ -674,7 +674,13 @@ function CryptoLab() {
           width, height, originalBytes: workflow.originalBlob.size, stegoBytes: stegoBlob.size,
           payloadBytes, capacityBytes, mse: comparison.mse ?? 0, psnr: comparison.psnr ?? 0,
           changedPixels: comparison.changedPixels ?? 0, totalPixels: comparison.totalPixels,
-          changedPixelPercent: comparison.changedPixelPercent ?? 0, hash,
+          changedPixelPercent: comparison.changedPixelPercent ?? 0,
+          mae: comparison.mae ?? 0, maxDelta: comparison.maxDelta ?? 0,
+          changedChannels: comparison.changedChannels ?? 0,
+          sizeDeltaBytes: stegoBlob.size - workflow.originalBlob.size,
+          sizeDeltaPercent: workflow.originalBlob.size
+            ? ((stegoBlob.size - workflow.originalBlob.size) / workflow.originalBlob.size) * 100 : 0,
+          hash,
         },
         updatedAt: new Date().toISOString(),
       }
@@ -780,12 +786,15 @@ function CryptoLab() {
           {workflow.stegoBlob && workflow.analysis && <>
             <div className="crypto-module-heading"><div><span className="eyebrow-mini">ANALYSIS RESULT</span><h3>Foto asli dibandingkan dengan hasil steganografi</h3><p>Semua angka dihitung dari data gambar yang diproses, bukan nilai perkiraan.</p></div><span className="crypto-algo-pill">VERIFIED</span></div>
             <div className="crypto-compare-grid"><figure><img src={originalPreview} alt="Foto asli" /><figcaption><strong>Foto asli</strong><small>{workflow.originalName}</small></figcaption></figure><figure><img src={stegoPreview} alt="Foto hasil steganografi" /><figcaption><strong>Foto dengan metadata</strong><small>{workflow.outputName}</small></figcaption></figure></div>
-            <div className="crypto-steg-metrics crypto-metrics-five">
+            <div className="crypto-steg-metrics crypto-metrics-detailed">
               <div><span>RESOLUSI</span><strong>{workflow.analysis.width} × {workflow.analysis.height}</strong><small>{workflow.analysis.totalPixels.toLocaleString('id-ID')} piksel</small></div>
-              <div><span>PAYLOAD LSB</span><strong>{workflow.analysis.payloadBytes.toLocaleString('id-ID')} B</strong><small>{workflow.analysis.capacityBytes.toLocaleString('id-ID')} B kapasitas</small></div>
-              <div><span>MSE</span><strong>{workflow.analysis.mse.toFixed(6)}</strong><small>Mean squared error</small></div>
-              <div><span>PSNR</span><strong>{workflow.analysis.psnr === Infinity ? '∞' : workflow.analysis.psnr.toFixed(2)} dB</strong><small>Nilai lebih tinggi berarti perubahan lebih kecil</small></div>
-              <div><span>PIXEL BERUBAH</span><strong>{workflow.analysis.changedPixelPercent.toFixed(4)}%</strong><small>{workflow.analysis.changedPixels.toLocaleString('id-ID')} piksel</small></div>
+              <div><span>PAYLOAD LSB</span><strong>{workflow.analysis.payloadBytes.toLocaleString('id-ID')} B</strong><small>dari {workflow.analysis.capacityBytes.toLocaleString('id-ID')} B kapasitas</small></div>
+              <div><span>UKURAN FILE</span><strong>{(workflow.analysis.stegoBytes / 1024).toFixed(2)} KB</strong><small>Asli {(workflow.analysis.originalBytes / 1024).toFixed(2)} KB · Δ {((workflow.analysis.sizeDeltaBytes ?? 0) / 1024).toFixed(2)} KB ({(workflow.analysis.sizeDeltaPercent ?? 0).toFixed(2)}%)</small></div>
+              <div><span>MSE</span><strong>{workflow.analysis.mse.toFixed(8)}</strong><small>Mean squared error · RGB</small></div>
+              <div><span>MAE</span><strong>{(workflow.analysis.mae ?? 0).toFixed(6)}</strong><small>Mean absolute error · RGB</small></div>
+              <div><span>PSNR</span><strong>{workflow.analysis.psnr === Infinity ? '∞' : workflow.analysis.psnr.toFixed(2)} dB</strong><small>Signal-to-noise ratio</small></div>
+              <div><span>PIXEL BERUBAH</span><strong>{workflow.analysis.changedPixelPercent.toFixed(4)}%</strong><small>{workflow.analysis.changedPixels.toLocaleString('id-ID')} / {workflow.analysis.totalPixels.toLocaleString('id-ID')}</small></div>
+              <div><span>DELTA KANAL RGB</span><strong>{(workflow.analysis.changedChannels ?? 0).toLocaleString('id-ID')}</strong><small>Perubahan maksimum {workflow.analysis.maxDelta ?? 0} level / kanal</small></div>
             </div>
             <CryptoComparisonCharts originalBytes={workflow.analysis.originalBytes} resultBytes={workflow.analysis.stegoBytes} changedPercent={workflow.analysis.changedPixelPercent} />
             <div className="crypto-metadata-summary"><strong>Metadata yang ditulis ke file PNG</strong><div><span>Description</span><p>{workflow.description || '—'}</p></div><div><span>Author</span><p>{workflow.metadata.author || '—'}</p></div><div><span>Source / Origin</span><p>{workflow.metadata.source || '—'}</p></div><div><span>Copyright</span><p>{workflow.metadata.copyright || '—'}</p></div><div><span>SHA-256 fingerprint</span><code>{workflow.analysis.hash}</code></div></div>
