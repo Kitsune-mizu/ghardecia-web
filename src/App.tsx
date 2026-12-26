@@ -667,8 +667,10 @@ function CryptoLab() {
       bitmap.close()
       const payloadBytes = new TextEncoder().encode(payload.text + payload.description).length
       const capacityBytes = Math.max(0, Math.floor((width * height * 3) / 8) - 12)
+      const requestedName = workflow.outputName.trim() || 'ghardecia-protected'
+      const outputName = requestedName.toLowerCase().endsWith('.png') ? requestedName : requestedName + '.png'
       const next: CryptoWorkflowSnapshot = {
-        ...workflow, stage: 'embed', outputName: workflow.outputName || 'ghardecia-protected.png',
+        ...workflow, stage: 'embed', outputName,
         stegoBlob, encryptedBlob: null, driveAsset: null,
         analysis: {
           width, height, originalBytes: workflow.originalBlob.size, stegoBytes: stegoBlob.size,
@@ -850,7 +852,7 @@ function CryptoComparisonCharts({ originalBytes, resultBytes, changedPercent }: 
 function CryptoHistoryPanel({ history }: { history: CryptoHistoryEntry[] }) {
   return <section className="crypto-history-panel">
     <div className="crypto-module-heading"><div><span className="eyebrow-mini">LOCAL ACTIVITY</span><h3>Riwayat proses</h3><p>Daftar ini dipertahankan setelah reload sampai tombol Reset digunakan.</p></div><span className="crypto-algo-pill">{history.length} RIWAYAT</span></div>
-    {history.length ? <div className="crypto-history-list">{history.map((entry) => <article key={entry.id} className="crypto-history-row"><span className="crypto-history-state">{entry.driveStored ? <CheckCircle2 size={16} /> : <FileCheck2 size={16} />}</span><div><strong>{entry.originalName || 'File belum diberi nama'}</strong><small>{entry.outputName || 'Belum menghasilkan PNG'} · {new Date(entry.updatedAt).toLocaleString('id-ID')}</small><p>{entry.hiddenText || 'Tidak ada teks'} {entry.driveStored ? '· Tersimpan di Drive' : '· Riwayat lokal'}</p></div><span className="crypto-algo-pill">{entry.stage === 'encrypt' ? 'ENKRIPSI' : 'SISIPKAN'}</span></article>)}</div> : <div className="crypto-steg-placeholder crypto-history-empty"><FileCheck2 size={25} /><strong>Belum ada riwayat</strong><span>Pilih gambar dan mulai dari langkah sisipkan metadata.</span></div>}
+    {history.length ? <div className="crypto-history-list">{history.map((entry) => <article key={entry.id} className="crypto-history-row"><span className="crypto-history-state">{entry.driveStored ? <CheckCircle2 size={16} /> : <FileCheck2 size={16} />}</span><div><strong>{entry.originalName || 'File belum diberi nama'}</strong><small>{entry.outputName || 'Belum menghasilkan PNG'} · {new Date(entry.updatedAt).toLocaleString('id-ID')}</small><p>{entry.hiddenText || 'Tanpa teks'}{entry.description ? ' · ' + entry.description : ''} {entry.driveStored ? '· Tersimpan di Drive' : '· Riwayat lokal'}</p></div><span className="crypto-algo-pill">{entry.stage === 'encrypt' ? 'ENKRIPSI' : 'SISIPKAN'}</span></article>)}</div> : <div className="crypto-steg-placeholder crypto-history-empty"><FileCheck2 size={25} /><strong>Belum ada riwayat</strong><span>Pilih gambar dan mulai dari langkah sisipkan metadata.</span></div>}
   </section>
 }
 
