@@ -78,7 +78,7 @@ export async function embedLsbMessage(
   const original = image.data.slice()
   const messageBytes = encoder.encode(message)
   const descriptionBytes = encoder.encode(description)
-  if (!messageBytes.length) throw new Error('Teks tersembunyi tidak boleh kosong.')
+  if (!messageBytes.length && !descriptionBytes.length) throw new Error('Isi minimal teks atau deskripsi tersembunyi.')
   if (messageBytes.length > 0xffffffff || descriptionBytes.length > 0xffffffff) {
     throw new Error('Teks atau deskripsi terlalu panjang.')
   }
@@ -154,7 +154,7 @@ export async function extractLsbPayload(blob: Blob): Promise<HiddenImageText> {
   }
 
   const totalPayloadBytes = textLength + descriptionLength
-  if (textLength < 1 || totalPayloadBytes > 25 * 1024 * 1024
+  if ((textLength + descriptionLength) < 1 || totalPayloadBytes > 25 * 1024 * 1024
     || payloadStartBit + totalPayloadBytes * 8 > availableBits) {
     throw new Error('Tidak ditemukan payload teks/deskripsi LSB yang valid pada gambar ini.')
   }
