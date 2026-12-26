@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, CakeSlice, Check, ChevronDown, LoaderCircle, Minus, Package, Plus, Search, ShieldCheck, ArrowUpDown, ShoppingBasket, Sparkles, Truck, X } from 'lucide-react'
-import { productImageSource } from '../lib/secure-media'
 import { formatRupiah } from '../lib/format'
 import { type Product } from '../types'
-import { ProductCard, RefreshButton, usePresence, useScrollLock } from './shared'
+import { ProductCard, ProductImage, RefreshButton, usePresence, useScrollLock } from './shared'
 import { categories } from '../constants'
 
 export function getCustomerProductMeta(category: string) {
@@ -114,7 +113,7 @@ export function ProductDetailModal({ product, inCartQty, onClose, onAddQuantity 
         </div>
         <div className="product-detail-layout">
           <div className="product-detail-image">
-            <img src={productImageSource(product.image_url)} alt={product.name} />
+            <ProductImage value={product.image_url} alt={product.name} />
             <div className="customer-detail-badges">
               {product.is_featured && <span className="product-tag"><Sparkles size={10} /> FAVORITE</span>}
               <span className={`customer-stock-badge ${stockState}`}>{stockBadgeLabel}</span>
@@ -465,7 +464,7 @@ export function AdminProductsPreviewPage({ products, loading, onReload, onBackTo
                   }
                 }}
               >
-                <img src={productImageSource(product.image_url)} alt={product.name} loading="lazy" />
+                <ProductImage value={product.image_url} alt={product.name} loading="lazy" />
                 <div className="admin-preview-badges">
                   {product.is_featured && <span className="product-tag"><Sparkles size={10} /> FAVORITE</span>}
                   <span className={`admin-vis-badge ${product.is_available ? 'visible' : 'hidden'}`}>
@@ -544,7 +543,7 @@ export function AdminProductReviewModal({ product, onClose }: {
         </div>
         <div className="product-detail-layout">
           <div className="product-detail-image">
-            <img src={productImageSource(product.image_url)} alt={product.name} />
+            <ProductImage value={product.image_url} alt={product.name} />
             <div className="admin-preview-badges">
               {product.is_featured && <span className="product-tag"><Sparkles size={10} /> FAVORITE</span>}
               <span className={`admin-vis-badge ${product.is_available ? 'visible' : 'hidden'}`}>

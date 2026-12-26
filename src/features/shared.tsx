@@ -43,6 +43,30 @@ export function ValueItem({ icon: Icon, title, description }: { icon: LucideIcon
   return <div className="value-item"><span className="value-icon"><Icon size={19} strokeWidth={1.7} /></span><div><strong>{title}</strong><small>{description}</small></div></div>
 }
 
+export function ProductImage({ value, alt, loading }: { value: string; alt: string; loading?: 'eager' | 'lazy' }) {
+  const source = productImageSource(value)
+  const [failedSource, setFailedSource] = useState<string | null>(null)
+
+  if (failedSource === source) {
+    return (
+      <div className="product-image-fallback" role="img" aria-label={`Foto produk ${alt} tidak tersedia`}>
+        <span className="product-image-fallback-mark"><Wheat size={31} strokeWidth={1.35} /></span>
+        <span className="product-image-fallback-word">ghardecia</span>
+        <span className="product-image-fallback-caption">BAKERY &amp; PASTRY</span>
+      </div>
+    )
+  }
+
+  return (
+    <img
+      src={source}
+      alt={alt}
+      loading={loading}
+      onError={() => setFailedSource(source)}
+    />
+  )
+}
+
 export function ProductCard({ product, index, onAdd, onInspect }: { product: Product; index: number; onAdd: (product: Product) => void; onInspect: (product: Product) => void }) {
   return (
     <article className="product-card" style={{ animationDelay: `${Math.min(index, 7) * 45}ms` }}>
@@ -60,7 +84,7 @@ export function ProductCard({ product, index, onAdd, onInspect }: { product: Pro
           }
         }}
       >
-        <img src={productImageSource(product.image_url)} alt={product.name} loading="lazy" />
+        <ProductImage value={product.image_url} alt={product.name} loading="lazy" />
         {product.is_featured && <span className="product-tag"><Sparkles size={10} /> FAVORITE</span>}
         {product.stock < 1 && <span className="sold-overlay">Sold out</span>}
       </div>
