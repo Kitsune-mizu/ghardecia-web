@@ -30,6 +30,11 @@ export interface CryptoWorkflowSnapshot {
     changedPixels: number
     totalPixels: number
     changedPixelPercent: number
+    mae?: number
+    maxDelta?: number
+    changedChannels?: number
+    sizeDeltaBytes?: number
+    sizeDeltaPercent?: number
     hash: string
     encryptedHash?: string
   } | null
