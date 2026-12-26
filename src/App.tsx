@@ -640,7 +640,7 @@ function CryptoLab() {
 
   const embed = async () => {
     if (!workflow.originalBlob) return setError('Pilih file gambar asli terlebih dahulu.')
-    if (!workflow.hiddenText.trim()) return setError('Teks tersembunyi wajib diisi.')
+    if (!workflow.hiddenText.trim() && !workflow.description.trim()) return setError('Isi minimal teks atau deskripsi tersembunyi.')
     setBusy(true); setError(''); setNotice('')
     try {
       const encoded = await embedLsbMessage(workflow.originalBlob, workflow.hiddenText.trim(), workflow.description.trim())
@@ -807,7 +807,7 @@ function CryptoLab() {
           {workflow.encryptedBlob && <div className="crypto-encrypted-result">
             <div className="crypto-module-heading"><div><span className="eyebrow-mini">ENCRYPTION COMPLETE</span><h3>File terenkripsi siap disimpan</h3><p>Isi .enc tidak dapat dipratinjau sebagai gambar sebelum didekripsi. Pratinjau di samping tetap memperlihatkan PNG sumbernya.</p></div><span className="crypto-algo-pill">GHA1 · AES-GCM</span></div>
             <div className="crypto-steg-metrics crypto-metrics-four">
-              <div><span>NAMA FILE LOKAL</span><strong>{workflow.outputName}.enc</strong><small>Nama file normal tidak ditampilkan di Drive</small></div>
+              <div><span>NAMA FILE LOKAL</span><strong>{workflow.outputName.replace(/\.png$/i, '')}.enc</strong><small>Nama file normal tidak ditampilkan di Drive</small></div>
               <div><span>UKURAN TERENKRIPSI</span><strong>{(workflow.encryptedBlob.size / 1024).toFixed(2)} KB</strong><small>Termasuk header, IV, dan authentication tag</small></div>
               <div><span>ALGORITMA</span><strong>AES-256-GCM</strong><small>IV acak 96-bit untuk setiap enkripsi</small></div>
               <div><span>INTEGRITAS</span><strong>SHA-256</strong><small>Fingerprint blob .enc</small></div>
