@@ -397,7 +397,7 @@ export function ProductModal({ product, saving, onClose, onSave }: { product: Pr
                 {assetPickerOpen && (
                   <div className="secure-asset-picker" data-lenis-prevent>
                     <div className="secure-picker-heading">
-                      <strong>Galeri Drive {'\u00b7'} 12 foto terbaru</strong>
+                      <strong>Galeri Drive {'\u00b7'} {assetLoading ? 'Memuat...' : assets.length ? `${assets.length} foto terbaru` : '0 foto tersimpan'}</strong>
                       <button type="button" className="text-link small" onClick={() => setAssetPickerOpen(false)}>Tutup</button>
                     </div>
                     {assetLoading ? (
@@ -415,7 +415,12 @@ export function ProductModal({ product, saving, onClose, onSave }: { product: Pr
                         ))}
                       </div>
                     ) : !assetError ? (
-                      <p className="crypto-file-note">Belum ada aset Drive dari Crypto Lab. Buat dan simpan file terenkripsi terlebih dahulu.</p>
+                      <div className="secure-picker-empty">
+                        <span className="secure-picker-empty-icon"><LockKeyhole size={18} /></span>
+                        <strong>Galeri masih kosong</strong>
+                        <p>Foto yang tampil di sini harus disimpan dari Crypto Lab dengan tombol <b>Simpan file terenkripsi ke Drive</b>. Mengunduh file .enc ke perangkat atau mengunggah file secara manual ke Google Drive tidak otomatis menambahkannya ke galeri ini.</p>
+                        <button type="button" className="text-link small" onClick={() => void openAssetPicker()} disabled={assetLoading}>Muat ulang galeri</button>
+                      </div>
                     ) : null}
                   </div>
                 )}
