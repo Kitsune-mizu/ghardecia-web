@@ -1,0 +1,38 @@
+project_id = "ghardecia-bakery-local"
+
+[api]
+enabled = true
+port = 54331
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54332
+shadow_port = 54330
+major_version = 17
+
+[studio]
+enabled = true
+port = 54333
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://127.0.0.1:5173"]
+enable_signup = false
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+password_min_length = 8
+
+[auth.email]
+enable = true
+enable_confirmations = false
+secure_password_change = false
+
+[analytics]
+enabled = false
+
+[local_smtp]
+enabled = true
+port = 54334
