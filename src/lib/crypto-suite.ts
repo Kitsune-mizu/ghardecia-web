@@ -384,7 +384,7 @@ export async function readPngTextMetadata(blob: Blob): Promise<PngTextMetadata> 
         const value = decoderLoose.decode(data.slice(keyEnd + 1))
         const keyMap: Record<string, string> = {
           Title: 'title', Description: 'description', Author: 'author',
-          Source: 'source', Copyright: 'copyright', Comment: 'comment,
+          Source: 'source', Copyright: 'copyright', Comment: 'comment',
         }
         const mapped = keyMap[keyword]
         if (mapped && !metadata[mapped]) metadata[mapped] = value
