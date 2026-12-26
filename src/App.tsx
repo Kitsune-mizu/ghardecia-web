@@ -7,8 +7,6 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, CakeSlice, CheckCircle2, CircleHel
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { shortOrderId } from './lib/format'
 import { type CartLine, type Product, type Profile } from './types'
-import type { ToastState } from './app-types'
-import { categories, deliveryFee } from './constants'
 import { AdminTopbar, ValueItem, ProductCard } from './features/shared'
 import { LoginPage } from './features/auth'
 import { CartDrawer, CheckoutModal } from './features/cart'

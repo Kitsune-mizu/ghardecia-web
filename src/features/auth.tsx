@@ -4,7 +4,6 @@ import { ArrowRight, ArrowUpRight, ChevronDown, CircleHelp, LoaderCircle, LockKe
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { type Profile } from '../types'
 import type { ToastState } from '../app-types'
-import type { ToastState } from '../app-types'
 
 export function LoginPage({ onSuccess, notify }: { onSuccess: (profile: Profile) => void; notify: (message: string, tone?: NonNullable<ToastState>['tone']) => void }) {
   const [email, setEmail] = useState('customer@ghardecia.test')

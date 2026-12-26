@@ -6,9 +6,8 @@ import { formatDate, formatRupiah, shortOrderId } from '../lib/format'
 import { type Order, type OrderStatus } from '../types'
 import type { ToastState } from '../app-types'
 import { RefreshButton, useScrollLock } from './shared'
-import type { ToastState } from '../app-types'
 
-async export function copyOrderText(value: string) {
+export async function copyOrderText(value: string) {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(value)
     return

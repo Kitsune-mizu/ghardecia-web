@@ -11,7 +11,6 @@ import { RefreshButton } from './shared'
 import { StatusBadge, OrderStatusDropdown, OrderDetailModal } from './orders'
 import { CryptoLab } from './crypto'
 import { slugify } from '../lib/slugify'
-import type { ToastState } from '../app-types'
 
 export function AdminPage({ products, reloadProducts, notify }: { products: Product[]; reloadProducts: () => Promise<void>; notify: (message: string, tone?: NonNullable<ToastState>['tone']) => void }) {
   const [tab, setTab] = useState<'overview' | 'products' | 'orders' | 'crypto'>(() => {
