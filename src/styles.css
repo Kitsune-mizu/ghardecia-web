@@ -5952,3 +5952,70 @@ button svg {
 }
 /* === GHARDECIA INTERACTION MOTION V2 END === */
 
+/* === GHARDECIA HEADER NAVIGATION STABILITY V2 START === */
+html {
+  scroll-padding-top: calc(var(--header-h, 64px) + 12px);
+}
+
+.header-inner,
+.brand,
+.brand-word,
+.header-actions,
+.account-action,
+.account-pill {
+  min-width: 0;
+}
+
+.header-actions,
+.account-action {
+  flex-shrink: 0;
+}
+
+.account-name {
+  display: block;
+  max-width: clamp(56px, 9vw, 116px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .header-inner {
+    gap: 12px;
+  }
+
+  .main-nav {
+    gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: center;
+  }
+
+  .nav-link {
+    font-size: 10.5px;
+  }
+
+  .account-name {
+    max-width: 64px;
+  }
+
+  .login-button {
+    padding-inline: 10px;
+  }
+}
+
+@media (max-width: 760px) {
+  .header-inner {
+    gap: 10px;
+  }
+
+  .header-actions {
+    flex-shrink: 0;
+  }
+
+  .main-nav {
+    z-index: 1;
+  }
+}
+/* === GHARDECIA HEADER NAVIGATION STABILITY V2 END === */
+

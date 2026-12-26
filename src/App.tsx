@@ -36,8 +36,13 @@ function App() {
   useEffect(() => {
     const element = mainContentRef.current
     if (!element || typeof element.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Anchor navigation scrolls while the page content is being replaced.
+    // Keep that transition opacity-only so the target position never moves under Lenis.
+    const keyframes = pendingScrollRef.current
+      ? [{ opacity: 0 }, { opacity: 1 }]
+      : [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }]
     const animation = element.animate(
-      [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      keyframes,
       { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
     )
     return () => animation.cancel()
@@ -275,10 +280,15 @@ function App() {
   const scrollToSection = useCallback((id: string) => {
     const target = document.getElementById(id)
     if (!target) return
+
+    const header = document.querySelector<HTMLElement>('.site-header')
+    const headerOffset = Math.ceil(header?.getBoundingClientRect().height ?? 64) + 12
+
     if (lenis) {
-      lenis.scrollTo(target, { offset: -76, duration: 0.85 })
+      lenis.scrollTo(target, { offset: -headerOffset, duration: 0.85 })
     } else {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const targetTop = target.getBoundingClientRect().top + window.scrollY - headerOffset
+      window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
     }
   }, [lenis])
 
@@ -340,8 +350,14 @@ function App() {
     if (page === 'shop' && pendingScrollRef.current) {
       const sectionId = pendingScrollRef.current
       pendingScrollRef.current = null
-      const timer = window.setTimeout(() => scrollToSection(sectionId), 80)
-      return () => window.clearTimeout(timer)
+      let secondFrame = 0
+      const firstFrame = window.requestAnimationFrame(() => {
+        secondFrame = window.requestAnimationFrame(() => scrollToSection(sectionId))
+      })
+      return () => {
+        window.cancelAnimationFrame(firstFrame)
+        if (secondFrame) window.cancelAnimationFrame(secondFrame)
+      }
     }
     if (changed) {
       if (lenis) {
