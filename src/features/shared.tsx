@@ -72,6 +72,31 @@ export function ProductCard({ product, index, onAdd, onInspect }: { product: Pro
 
 let activeScrollLocks = 0
 
+export function usePresence(open: boolean, duration = 220) {
+  const [isMounted, setIsMounted] = useState(open)
+  const [isVisible, setIsVisible] = useState(open)
+
+  useEffect(() => {
+    let timeoutId: number | undefined
+    let frameId: number | undefined
+
+    if (open) {
+      setIsMounted(true)
+      frameId = window.requestAnimationFrame(() => setIsVisible(true))
+    } else {
+      setIsVisible(false)
+      timeoutId = window.setTimeout(() => setIsMounted(false), duration)
+    }
+
+    return () => {
+      if (frameId !== undefined) window.cancelAnimationFrame(frameId)
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+    }
+  }, [open, duration])
+
+  return { isMounted, isVisible }
+}
+
 export function useScrollLock(active: boolean) {
   const lenis = useLenis()
   useEffect(() => {

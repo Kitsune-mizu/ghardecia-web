@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, CakeSlice, Check, ChevronDown, LoaderCircle, Min
 import { productImageSource } from '../lib/secure-media'
 import { formatRupiah } from '../lib/format'
 import { type Product } from '../types'
-import { ProductCard, RefreshButton, useScrollLock } from './shared'
+import { ProductCard, RefreshButton, usePresence, useScrollLock } from './shared'
 import { categories } from '../constants'
 
 export function getCustomerProductMeta(category: string) {
@@ -227,6 +227,7 @@ export function CatalogSortDropdown({ value, onChange }: {
   onChange: (value: SortOption) => void
 }) {
   const [open, setOpen] = useState(false)
+  const { isMounted, isVisible } = usePresence(open)
   const [activeIndex, setActiveIndex] = useState(() => Math.max(0, sortOptions.findIndex((item) => item.value === value)))
   const wrapRef = useRef<HTMLDivElement>(null)
   const current = sortOptions.find((item) => item.value === value) ?? sortOptions[0]
@@ -294,8 +295,15 @@ export function CatalogSortDropdown({ value, onChange }: {
         </span>
         <ChevronDown size={14} className={`catalog-sort-chevron ${open ? 'open' : ''}`} />
       </button>
-      {open && (
-        <ul className="catalog-sort-menu" role="listbox" aria-label="Pilihan urutan produk">
+      {isMounted && (
+        <ul
+          className="catalog-sort-menu"
+          role="listbox"
+          aria-label="Pilihan urutan produk"
+          data-state={isVisible ? 'open' : 'closed'}
+          aria-hidden={!isVisible}
+          inert={!isVisible}
+        >
           {sortOptions.map((option, index) => {
             const selected = option.value === value
             const active = index === activeIndex

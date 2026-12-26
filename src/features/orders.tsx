@@ -4,7 +4,7 @@ import { ArrowRight, Banknote, Check, CheckCircle2, ChevronDown, Clock3, CreditC
 import { supabase } from '../lib/supabase'
 import { formatDate, formatRupiah, shortOrderId } from '../lib/format'
 import { type Order, type OrderStatus } from '../types'
-import { RefreshButton, useScrollLock } from './shared'
+import { RefreshButton, usePresence, useScrollLock } from './shared'
 import type { ToastState } from '../app-types'
 
 // === GHARDECIA USER ORDERS V1 START ===
@@ -574,6 +574,7 @@ export function OrderStatusDropdown({
   fullWidth?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const { isMounted, isVisible } = usePresence(open)
   const [activeIndex, setActiveIndex] = useState(() => Math.max(0, orderStatusOptions.findIndex((item) => item.value === value)))
   const [menuStyle, setMenuStyle] = useState<OrderFloatingMenuStyle | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -681,13 +682,16 @@ export function OrderStatusDropdown({
           : <ChevronDown size={14} className={`catalog-sort-chevron ${open ? 'open' : ''}`} />}
       </button>
 
-      {open && menuStyle && createPortal(
+      {isMounted && menuStyle && createPortal(
         <ul
           ref={menuRef}
           className="catalog-sort-menu order-status-menu"
           style={menuStyle}
           role="listbox"
           aria-label="Pilihan status pesanan"
+          data-state={isVisible ? 'open' : 'closed'}
+          aria-hidden={!isVisible}
+          inert={!isVisible}
           data-lenis-prevent
         >
           {orderStatusOptions.map((option, index) => {

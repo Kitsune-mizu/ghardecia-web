@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { fetchProtectedImage, listProtectedImages, productImageSource, type ProtectedImageAsset } from '../lib/secure-media'
 import { formatDate, formatRupiah, shortOrderId } from '../lib/format'
 import { type Order, type OrderStatus, type Product } from '../types'
-import { RefreshButton, useScrollLock } from './shared'
+import { RefreshButton, usePresence, useScrollLock } from './shared'
 import { StatusBadge, OrderStatusDropdown, OrderDetailModal } from './orders'
 import { CryptoLab } from './crypto'
 import { slugify } from '../lib/slugify'
@@ -122,6 +122,7 @@ export function ProductCategoryDropdown({ id, value, onChange }: {
   onChange: (value: string) => void
 }) {
   const [open, setOpen] = useState(false)
+  const { isMounted, isVisible } = usePresence(open)
   const [activeIndex, setActiveIndex] = useState(() => Math.max(0, productModalCategories.indexOf(value)))
   const wrapRef = useRef<HTMLDivElement>(null)
   const current = productModalCategories.includes(value) ? value : (productModalCategories[0] ?? value)
@@ -190,8 +191,16 @@ export function ProductCategoryDropdown({ id, value, onChange }: {
         <span className="product-category-value">{current}</span>
         <ChevronDown size={15} className={`catalog-sort-chevron ${open ? 'open' : ''}`} />
       </button>
-      {open && (
-        <ul className="catalog-sort-menu product-category-menu" role="listbox" aria-label="Pilih kategori produk" data-lenis-prevent>
+      {isMounted && (
+        <ul
+          className="catalog-sort-menu product-category-menu"
+          role="listbox"
+          aria-label="Pilih kategori produk"
+          data-state={isVisible ? 'open' : 'closed'}
+          aria-hidden={!isVisible}
+          inert={!isVisible}
+          data-lenis-prevent
+        >
           {productModalCategories.map((option, index) => {
             const selected = option === current
             const active = index === activeIndex

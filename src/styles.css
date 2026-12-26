@@ -5894,3 +5894,61 @@ input[type="file"]::-webkit-file-upload-button:active,
   box-shadow: none !important;
 }
 /* === GHARDECIA CRYPTO TOOL TABS NO SHADOW V1 END === */
+
+/* === GHARDECIA INTERACTION MOTION V2 START === */
+/* Standardize interactive button feedback without changing button geometry or layout. */
+button:not(:disabled),
+button:disabled {
+  transition:
+    color 220ms var(--ease-smooth),
+    background-color 220ms var(--ease-smooth),
+    border-color 220ms var(--ease-smooth),
+    box-shadow 240ms var(--ease-smooth),
+    transform 240ms var(--ease-smooth),
+    opacity 220ms var(--ease-smooth),
+    filter 220ms var(--ease-smooth),
+    gap 220ms var(--ease-smooth);
+}
+
+/* Give icon feedback the same timing as its parent control. */
+button svg {
+  transition:
+    transform 220ms var(--ease-smooth),
+    color 220ms var(--ease-smooth),
+    opacity 220ms var(--ease-smooth);
+}
+
+/* Dropdowns stay mounted briefly so both opening and closing can animate smoothly. */
+.catalog-sort-menu {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  visibility: visible;
+  animation: none;
+  transition:
+    opacity 220ms var(--ease-smooth),
+    transform 220ms var(--ease-smooth),
+    visibility 0s linear;
+  will-change: opacity, transform;
+}
+
+.catalog-sort-menu[data-state='closed'] {
+  opacity: 0;
+  transform: translateY(-5px) scale(0.985);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 220ms var(--ease-smooth),
+    transform 220ms var(--ease-smooth),
+    visibility 0s linear 220ms;
+}
+
+/* Keep the intentionally flat admin header controls flat, but soften their color changes. */
+.admin-topbar-store,
+.admin-topbar-logout {
+  transition:
+    background-color 220ms var(--ease-smooth),
+    border-color 220ms var(--ease-smooth),
+    color 220ms var(--ease-smooth) !important;
+}
+/* === GHARDECIA INTERACTION MOTION V2 END === */
+
