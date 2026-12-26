@@ -70,6 +70,8 @@ export function ProductCard({ product, index, onAdd, onInspect }: { product: Pro
 }
 
 
+let activeScrollLocks = 0
+
 export function useScrollLock(active: boolean) {
   const lenis = useLenis()
   useEffect(() => {
