@@ -113,34 +113,54 @@ Akun demo dibuat hanya untuk database lokal UAS. Jangan gunakan password tersebu
 
 ## Crypto Lab — perlindungan foto produk
 
-Crypto Lab memakai dua algoritma untuk melindungi foto:
+Crypto Lab mempunyai tiga halaman yang mengikuti satu alur kerja:
 
-1. **Steganografi gambar LSB** menyisipkan dua field tersembunyi ke kanal RGB paling rendah: (a) teks/hak cipta dan (b) deskripsi gambar. Kedua field bukan teks yang terlihat di atas foto. Keduanya tersimpan dalam payload piksel PNG, bukan metadata EXIF, lalu dapat dibaca lewat menu khusus.
-2. **AES-256-GCM** mengenkripsi seluruh payload PNG dan nama file di Supabase Edge Function. File Drive diberi nama acak berakhiran `.enc`; nama asli disimpan sebagai ciphertext. Kunci AES hanya ada di secret backend.
+1. **Proses gambar** — pilih satu gambar sekali saja, isi teks tersembunyi dan/atau deskripsi, lalu lengkapi metadata PNG: Title, Author, Source/Origin, dan Copyright.
+2. **Uji & dekripsi** — periksa gambar apakah memiliki payload steganografi, baca metadata PNG, bandingkan dengan gambar asli, atau dekripsi file `.enc` kembali menjadi PNG dengan nama normal.
+3. **Galeri Drive** — tampilkan aset terenkripsi yang terdaftar dari Crypto Lab. Nama file aslinya dibuka dari metadata terenkripsi oleh backend, dan thumbnail didekripsi saat diminta.
 
-SHA-256 tetap digunakan terpisah untuk integritas pesanan. Caesar dan Vigenère tidak dipakai pada alur foto.
+### Alur sisipkan dan analisis
 
-### Menu Crypto Lab
+- Steganografi LSB menyimpan teks dan/atau deskripsi di bit RGB gambar. Minimal salah satu dari keduanya harus diisi.
+- Hasil disimpan sebagai PNG, kemudian ditambahkan metadata PNG standar melalui chunk `iTXt` dan paket XMP: Title, Description, Author, Source, Copyright, dan Comment.
+- Halaman menampilkan perbandingan foto asli dan PNG keluaran. Analisis mencakup resolusi, total piksel, ukuran file, kapasitas dan jumlah byte payload, MSE, PSNR, MAE, jumlah piksel berubah, persentase piksel berubah, serta fingerprint SHA-256. Grafik membandingkan ukuran file dan persentase perubahan piksel.
+- Setelah proses selesai, pilih **Simpan PNG lokal** atau **Lanjut ke enkripsi**. Tombol lanjut otomatis meneruskan PNG hasil; file tidak perlu dipilih ulang.
 
-- **Sisipkan teks**: upload foto asli, masukkan teks tersembunyi dan deskripsi tersembunyi, kemudian klik Sisipkan. Hasil menampilkan foto asli vs PNG hasil serta MSE/PSNR.
-  - **Simpan ke lokal** hanya mengunduh PNG yang berisi teks + deskripsi LSB. Tidak ada upload, enkripsi AES, atau penyimpanan server pada pilihan ini.
-  - **Kirim ke Drive** mengirim PNG ke Edge Function. Server mengenkripsi foto dan nama file, kemudian mengunggah berkas `.enc` ke folder Google Drive.
-- **AES & Google Drive**: menampilkan galeri asset terenkripsi dan tombol untuk meminta server mendekripsi foto ke pratinjau admin.
-- **Baca & bandingkan**: upload dua file secara terpisah (foto asli dan PNG hasil steganografi), ekstrak teks/deskripsi LSB, lalu bandingkan gambar. Jika resolusi sama, MSE/PSNR dihitung dari piksel RGB; jika berbeda, ukuran ditampilkan dan metrik piksel dilewati.
+**Penting tentang metadata:** deskripsi tidak lagi hanya berada di payload LSB. Nilai Description/Author/Source juga ditulis ke metadata PNG iTXt dan XMP sehingga aplikasi pembaca metadata dapat menginspeksinya. Dukungan Windows Explorer terhadap metadata PNG berbeda-beda; tidak semua field selalu tampil pada tab Details. Tab Digital Signatures bukan tempat untuk deskripsi gambar. Untuk hasil yang konsisten, gunakan halaman **Uji & dekripsi** di aplikasi ini atau aplikasi pemeriksa PNG/XMP.
 
-Menu pembaca hanya memproses file di browser. File tidak dikirim ke Supabase/Drive dan tidak disimpan otomatis. URL preview sementara dibersihkan saat gambar diganti, pilihan dibersihkan, atau menu ditutup. Dengan demikian file hanya berada di memori tab selama digunakan.
+### Alur enkripsi dan penyimpanan
 
-### Alur foto untuk katalog
+- Tahap enkripsi menerima PNG dari langkah sisipkan secara otomatis.
+- Backend mengenkripsi seluruh PNG beserta nama file aslinya menggunakan AES-256-GCM. Kunci 256-bit hanya ada pada secret Edge Function; browser tidak pernah menerima kuncinya.
+- Sesudah enkripsi, aplikasi memperlihatkan ukuran file .enc, algoritma, IV/authentication envelope, dan fingerprint SHA-256.
+- **Simpan file .enc lokal** mengunduh hasil terenkripsi ke perangkat. **Simpan file terenkripsi ke Drive** mengirim blob .enc tersebut ke backend, memverifikasi envelope, kemudian menyimpannya ke Google Drive menggunakan nama acak `<uuid>.enc`. Nama normal disimpan sebagai ciphertext di Supabase.
+- Preview dari Drive didekripsi sementara di backend ketika admin memintanya. PNG tidak ditulis sebagai file permanen di server.
 
-`Foto asli → isi teks + deskripsi dengan LSB → PNG → pilih tujuan`
+### Riwayat dan reset
 
-- Lokal: `PNG ber-watermark → download ke perangkat`.
-- Drive: `PNG ber-watermark → AES-256-GCM (file + nama) → Drive (.enc) → dekripsi di server saat katalog meminta gambar`.
+Proses aktif, Blob gambar asli, PNG hasil, file .enc, metadata, dan daftar maksimal 40 aktivitas disimpan di **IndexedDB browser**. Reload halaman tidak menghapus pekerjaan. Penyimpanan berlaku pada browser/perangkat dan origin yang sama; menghapus data situs/browser atau berganti perangkat dapat menghilangkannya. Tombol **Reset riwayat** menghapus pekerjaan aktif dan daftar riwayat pada browser tersebut. Reset tidak menghapus file yang sudah disimpan ke Drive.
 
-Saat foto Drive dipilih pada **Admin → Produk → Tambah/Edit Produk**, database menyimpan referensi `ghardecia-asset:<uuid>`. Halaman katalog meminta gambar melalui Edge Function. Server hanya menyajikan foto kepada publik apabila asset terpasang pada produk yang tersedia; admin yang login dapat melihat pratinjau asset yang belum dipublikasikan.
+### Uji gambar dan dekripsi
 
-> Catatan keamanan: LSB bukan watermark tahan manipulasi. Crop, resize, filter, atau kompresi ulang dapat merusak bit tersembunyi. Saat foto ditampilkan di katalog, gambar sudah didekripsi sehingga pengunjung masih dapat menyimpan atau mengambil screenshot. Pesan tersembunyi menjadi bukti pendukung asal gambar, bukan jaminan anti-salin mutlak.
+- Pilih satu gambar untuk membaca metadata PNG dan mencari payload LSB. Foto asli kedua bersifat opsional untuk menghitung MSE, MAE, PSNR, pixel delta, dan persentase piksel yang berubah.
+- Bila payload terdeteksi, aplikasi menampilkan teks dan deskripsi yang diekstrak.
+- Pilih file `.enc` pada bagian dekripsi. Edge Function memeriksa authentication tag AES-GCM, lalu mengembalikan PNG dan nama aslinya. Preview dan tombol **Simpan gambar hasil dekripsi** tersedia setelah berhasil. File yang didekripsi tidak otomatis dimasukkan lagi ke Drive.
+- SHA-256 adalah checksum/fingerprint untuk mendeteksi perubahan byte, bukan tanda tangan digital berbasis sertifikat.
 
+### Foto untuk katalog produk
+
+Pada **Admin → Produk → Tambah/Edit Produk**, foto hanya dapat ditentukan melalui URL HTTP/HTTPS atau galeri aset terenkripsi dari Drive. Upload file lokal dinonaktifkan pada form produk.
+
+Galeri mengambil daftar aset yang dibuat dan dicatat melalui Crypto Lab, otomatis mendekripsi nama file, lalu memuat thumbnail melalui endpoint backend yang terautentikasi. Saat aset dipilih, database produk menyimpan referensi `ghardecia-asset:<uuid>`; katalog meminta gambar melalui Edge Function. Server hanya menyajikan aset untuk produk yang tersedia atau admin yang terautentikasi.
+
+### Algoritma dan batasan
+
+- **LSB** menjaga teks/deskripsi dalam payload piksel, namun bukan watermark tahan manipulasi. Crop, resize, filter, atau kompresi ulang dapat merusak payload.
+- **PNG iTXt + XMP** menyimpan metadata yang dapat diperiksa oleh aplikasi yang kompatibel. Mengedit/mengekspor ulang gambar melalui aplikasi tertentu dapat membuang metadata tersebut.
+- **AES-256-GCM** melindungi isi gambar dan nama file saat disimpan sebagai .enc. Setelah gambar ditampilkan sebagai PNG di browser/katalog, pengguna tetap dapat menyimpan atau mengambil screenshot.
+- **SHA-256** tetap dipakai terpisah untuk integritas pesanan dan fingerprint file.
+
+Lenis digunakan untuk transisi scroll yang lebih halus di seluruh aplikasi. Versi paket yang dikunci saat perubahan ini adalah 1.3.32.
 
 ### Menyiapkan Google Drive dan Edge Function
 
@@ -179,7 +199,8 @@ src/
   lib/
     supabase.ts
     crypto.ts              # SHA-256 untuk integritas pesanan
-    crypto-suite.ts        # Steganografi gambar LSB
+    crypto-suite.ts        # LSB, metadata PNG iTXt/XMP, perbandingan piksel dan SHA-256
+    crypto-history.ts      # Penyimpanan workflow dan riwayat Crypto Lab di IndexedDB
     secure-media.ts        # Galeri dan proxy foto terenkripsi
 supabase/
   config.toml
