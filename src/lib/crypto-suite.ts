@@ -16,6 +16,12 @@ export interface ImageComparison {
   resultHeight: number
   mse: number | null
   psnr: number | null
+  mae: number | null
+  maxDelta: number | null
+  changedPixels: number | null
+  totalPixels: number
+  changedPixelPercent: number | null
+  changedChannels: number | null
 }
 
 async function imagePixels(blob: Blob): Promise<{ canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; image: ImageData }> {
@@ -179,18 +185,218 @@ export async function compareImageQuality(originalBlob: Blob, resultBlob: Blob):
     resultWidth: result.canvas.width,
     resultHeight: result.canvas.height,
   }
-  if (!sameDimensions) return { ...base, mse: null, psnr: null }
+  if (!sameDimensions) return {
+    ...base, mse: null, psnr: null, mae: null, maxDelta: null,
+    changedPixels: null, totalPixels: result.canvas.width * result.canvas.height,
+    changedPixelPercent: null, changedChannels: null,
+  }
 
   let squaredError = 0
-  let sampleCount = 0
+  let absoluteError = 0
+  let maxDelta = 0
+  let changedPixels = 0
+  let changedChannels = 0
+  const totalPixels = original.canvas.width * original.canvas.height
+  const totalChannels = totalPixels * 3
   for (let index = 0; index < original.image.data.length; index += 4) {
+    let pixelChanged = false
     for (let channel = 0; channel < 3; channel += 1) {
-      const difference = original.image.data[index + channel] - result.image.data[index + channel]
+      const difference = Math.abs(original.image.data[index + channel] - result.image.data[index + channel])
       squaredError += difference * difference
-      sampleCount += 1
+      absoluteError += difference
+      if (difference > 0) {
+        changedChannels += 1
+        pixelChanged = true
+      }
+      if (difference > maxDelta) maxDelta = difference
     }
+    if (pixelChanged) changedPixels += 1
   }
-  const mse = sampleCount ? squaredError / sampleCount : 0
+  const mse = totalChannels ? squaredError / totalChannels : 0
+  const mae = totalChannels ? absoluteError / totalChannels : 0
   const psnr = mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / mse)
-  return { ...base, mse, psnr }
+  return {
+    ...base, mse, psnr, mae, maxDelta, changedPixels, totalPixels,
+    changedPixelPercent: totalPixels ? (changedPixels / totalPixels) * 100 : 0,
+    changedChannels,
+  }
+}
+
+export interface PngTextMetadata {
+  title?: string
+  description?: string
+  author?: string
+  source?: string
+  copyright?: string
+  comment?: string
+  [key: string]: string | undefined
+}
+
+const PNG_SIGNATURE = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff
+  for (const byte of bytes) {
+    crc ^= byte
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0)
+  }
+  return (crc ^ 0xffffffff) >>> 0
+}
+
+function makePngChunk(type: string, data: Uint8Array): Uint8Array {
+  const typeBytes = encoder.encode(type)
+  const chunk = new Uint8Array(12 + data.length)
+  writeUint32(chunk, 0, data.length)
+  chunk.set(typeBytes, 4)
+  chunk.set(data, 8)
+  const crcInput = new Uint8Array(typeBytes.length + data.length)
+  crcInput.set(typeBytes, 0)
+  crcInput.set(data, typeBytes.length)
+  writeUint32(chunk, 8 + data.length, crc32(crcInput))
+  return chunk
+}
+
+function makeInternationalTextChunk(keyword: string, value: string): Uint8Array {
+  const key = encoder.encode(keyword)
+  const text = encoder.encode(value)
+  const data = new Uint8Array(key.length + 5 + text.length)
+  let offset = 0
+  data.set(key, offset); offset += key.length
+  data[offset++] = 0
+  data[offset++] = 0
+  data[offset++] = 0
+  data[offset++] = 0
+  data[offset++] = 0
+  data.set(text, offset)
+  return makePngChunk('iTXt', data)
+}
+
+function escapeXml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+}
+
+function xmpPacket(metadata: PngTextMetadata): string {
+  const title = escapeXml(metadata.title ?? '')
+  const description = escapeXml(metadata.description ?? '')
+  const author = escapeXml(metadata.author ?? '')
+  const source = escapeXml(metadata.source ?? '')
+  const copyright = escapeXml(metadata.copyright ?? '')
+  return '<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>' +
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
+    '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/">' +
+    '<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' + title + '</rdf:li></rdf:Alt></dc:title>' +
+    '<dc:description><rdf:Alt><rdf:li xml:lang="x-default">' + description + '</rdf:li></rdf:Alt></dc:description>' +
+    '<dc:creator><rdf:Seq><rdf:li>' + author + '</rdf:li></rdf:Seq></dc:creator>' +
+    '<dc:rights><rdf:Alt><rdf:li xml:lang="x-default">' + copyright + '</rdf:li></rdf:Alt></dc:rights>' +
+    '<photoshop:Source>' + source + '</photoshop:Source></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>'
+}
+
+export async function addPngTextMetadata(blob: Blob, metadata: PngTextMetadata): Promise<Blob> {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  if (bytes.length < 20 || !PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) {
+    throw new Error('Metadata gambar hanya dapat ditulis ke PNG.')
+  }
+  const fields: Array<[string, string]> = [
+    ['Title', metadata.title ?? ''],
+    ['Description', metadata.description ?? ''],
+    ['Author', metadata.author ?? ''],
+    ['Source', metadata.source ?? ''],
+    ['Copyright', metadata.copyright ?? ''],
+    ['Comment', metadata.comment ?? ''],
+  ]
+  const chunks = fields.filter(([, value]) => value.trim())
+    .map(([key, value]) => makeInternationalTextChunk(key, value))
+  if (fields.some(([, value]) => value.trim())) {
+    chunks.push(makeInternationalTextChunk('XML:com.adobe.xmp', xmpPacket(metadata)))
+  }
+
+  const kept: Uint8Array[] = [bytes.slice(0, 8)]
+  let offset = 8
+  let foundEnd = false
+  while (offset + 12 <= bytes.length) {
+    const length = readUint32(bytes, offset)
+    const chunkEnd = offset + 12 + length
+    if (chunkEnd > bytes.length) throw new Error('Struktur PNG tidak lengkap.')
+    const chunkType = decoder.decode(bytes.slice(offset + 4, offset + 8))
+    if (chunkType === 'IEND') {
+      kept.push(...chunks, bytes.slice(offset, chunkEnd))
+      foundEnd = true
+      offset = chunkEnd
+      break
+    }
+    if (chunkType !== 'iTXt') kept.push(bytes.slice(offset, chunkEnd))
+    else {
+      const data = bytes.slice(offset + 8, offset + 8 + length)
+      const zero = data.indexOf(0)
+      const keyword = zero >= 0 ? decoder.decode(data.slice(0, zero)) : ''
+      if (!fields.some(([key]) => key === keyword) && keyword !== 'XML:com.adobe.xmp') {
+        kept.push(bytes.slice(offset, chunkEnd))
+      }
+    }
+    offset = chunkEnd
+  }
+  if (!foundEnd) throw new Error('Chunk akhir PNG (IEND) tidak ditemukan.')
+  if (offset < bytes.length) kept.push(bytes.slice(offset))
+  const size = kept.reduce((sum, part) => sum + part.length, 0)
+  const output = new Uint8Array(size)
+  let cursor = 0
+  for (const part of kept) { output.set(part, cursor); cursor += part.length }
+  return new Blob([output], { type: 'image/png' })
+}
+
+export async function readPngTextMetadata(blob: Blob): Promise<PngTextMetadata> {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  if (bytes.length < 20 || !PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) return {}
+  const metadata: PngTextMetadata = {}
+  const decoderLoose = new TextDecoder('utf-8')
+  let offset = 8
+  while (offset + 12 <= bytes.length) {
+    const length = readUint32(bytes, offset)
+    const chunkEnd = offset + 12 + length
+    if (chunkEnd > bytes.length) break
+    const type = decoder.decode(bytes.slice(offset + 4, offset + 8))
+    const data = bytes.slice(offset + 8, offset + 8 + length)
+    if (type === 'iTXt') {
+      const keyEnd = data.indexOf(0)
+      if (keyEnd > 0 && data.length > keyEnd + 4) {
+        const keyword = decoderLoose.decode(data.slice(0, keyEnd))
+        const compressed = data[keyEnd + 1]
+        const langEnd = data.indexOf(0, keyEnd + 3)
+        const translatedEnd = langEnd >= 0 ? data.indexOf(0, langEnd + 1) : -1
+        const textStart = translatedEnd >= 0 ? translatedEnd + 1 : data.length
+        if (!compressed && textStart <= data.length) {
+          const value = decoderLoose.decode(data.slice(textStart))
+          const keyMap: Record<string, string> = {
+            Title: 'title', Description: 'description', Author: 'author',
+            Source: 'source', Copyright: 'copyright', Comment: 'comment',
+          }
+          const mapped = keyMap[keyword]
+          if (mapped) metadata[mapped] = value
+          else if (keyword === 'XML:com.adobe.xmp') metadata.xmp = value
+          else metadata[keyword] = value
+        }
+      }
+    } else if (type === 'tEXt') {
+      const keyEnd = data.indexOf(0)
+      if (keyEnd > 0) {
+        const keyword = decoderLoose.decode(data.slice(0, keyEnd))
+        const value = decoderLoose.decode(data.slice(keyEnd + 1))
+        const keyMap: Record<string, string> = {
+          Title: 'title', Description: 'description', Author: 'author',
+          Source: 'source', Copyright: 'copyright', Comment: 'comment,
+        }
+        const mapped = keyMap[keyword]
+        if (mapped && !metadata[mapped]) metadata[mapped] = value
+      }
+    }
+    offset = chunkEnd
+    if (type === 'IEND') break
+  }
+  return metadata
+}
+
+export async function sha256Hex(blob: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
