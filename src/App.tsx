@@ -590,6 +590,11 @@ function App() {
               <div className="catalog-bottom"><span>Menampilkan <strong>{sortedProducts.length}</strong> menu pilihan</span><button onClick={goToMenu}>Lihat semua menu <ArrowRight size={14} /></button></div>
             </section>
 
+            <section className="story-section reveal" id="story">
+              <div className="story-image"><img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1100&q=85" alt="Pastry yang baru dipanggang" /><span className="story-image-tag">A LITTLE HAPPINESS</span></div>
+              <div className="story-copy"><div className="eyebrow"><span /> OUR LITTLE STORY</div><h2>Bukan sekadar roti,<br /><em>ini tentang rasa.</em></h2><p>Kami percaya hal sederhana bisa membawa kebahagiaan. Dari aroma roti yang baru matang hingga gigitan pertama yang lembut, setiap produk dibuat untuk menghadirkan momen kecil yang berarti.</p><div className="signature">Made with love <span>♡</span></div><button className="text-link" onClick={() => navigateToSection('catalog')}>Temukan menu kami <ArrowUpRight size={15} /></button></div>
+            </section>
+
             <section className="quote-section reveal"><span className="quote-mark">“</span><p>Good things take time.<br /><em>Great bread takes love.</em></p><div className="quote-rule" /><span className="quote-caption">A LITTLE NOTE FROM GHARDECIA</span></section>
           </>
         )}
@@ -636,13 +641,14 @@ function App() {
         <div className="footer-main">
           <div className="footer-brand">
             <div className="brand"><span className="brand-mark"><Wheat size={19} /></span><span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span></div>
-            <p>A little happiness, freshly baked for you. Terima kasih telah menjadi bagian dari perjalanan Ghardecia.</p>
+            <p>A little happiness, freshly baked for you. Terima kasih sudah menjadi bagian dari cerita kami.</p>
             <a className="instagram-link" href="https://www.instagram.com/ghardeciabakery/" target="_blank" rel="noreferrer"><Instagram size={16} /> @ghardeciabakery</a>
           </div>
           <div className="footer-links">
             <strong>Explore</strong>
             <button onClick={() => { goHome(); if (page === 'shop') scrollToTop() }}>Beranda</button>
             <button onClick={() => navigateToSection('catalog')}>Menu Kami</button>
+            <button onClick={() => navigateToSection('story')}>Cerita Kami</button>
             {session && !isAdmin ? <button onClick={() => setPage('orders')}>Pesanan Saya</button> : !session ? <button onClick={goToLogin}>Masuk</button> : null}
           </div>
           <div className="footer-contact">
