@@ -46,7 +46,10 @@ cd ghardecia-bakery
 
 ```powershell
 npm install
+Copy-Item .env.example .env
 ```
+
+Buka file `.env` dan isi URL API lokal serta Publishable/anon key setelah Supabase berjalan.
 
 ### 3. Jalankan Supabase lokal
 
@@ -123,6 +126,7 @@ src/
   lib/
     supabase.ts           # Supabase client
     crypto.ts             # SHA-256 dan avalanche effect
+    crypto-suite.ts       # Caesar, Vigenere, AES-256-GCM, LSB
     format.ts             # format Rupiah dan tanggal
 supabase/
   config.toml             # konfigurasi local Supabase
