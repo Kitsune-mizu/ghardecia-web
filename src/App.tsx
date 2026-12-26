@@ -6,11 +6,12 @@ import {
   Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clock3,
   CreditCard, FileCheck2, Heart, Instagram, LoaderCircle, LockKeyhole,
   LogIn, LogOut, Menu, Minus, Package, Plus, Search, ShieldCheck, ShoppingBag,
-  ShoppingBasket, SlidersHorizontal, Sparkles, Star, Trash2, Truck, UserRound,
-  X, Wheat, type LucideIcon,
+  ShoppingBasket, SlidersHorizontal, Sparkles, Star, Store, Trash2, Truck, UserRound,
+  ImagePlus, KeyRound, Download, X, Wheat, type LucideIcon,
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { bitDifference, sha256 } from './lib/crypto'
+import { caesarCipher, vigenereCipher, encryptAesGcm, decryptAesGcm, embedLsbMessage, extractLsbMessage } from './lib/crypto-suite'
 import { formatDate, formatRupiah, shortOrderId } from './lib/format'
 import type { CartLine, Order, OrderStatus, Product, Profile } from './types'
 
@@ -163,9 +164,16 @@ function App() {
     setPage('orders')
   }
 
+  const isAdminWorkspace = page === 'admin' && profile?.role === 'admin'
+
   return (
-    <div className="app-shell">
-      <div className="announcement"><Sparkles size={13} /> Freshly baked every day <span className="announcement-dot">·</span> Made with love in Bekasi</div>
+    <div className={`app-shell ${isAdminWorkspace ? 'app-shell-admin' : ''}`}>
+      {!isAdminWorkspace && (
+        <div className="announcement"><Sparkles size={13} /> Freshly baked every day <span className="announcement-dot">·</span> Made with love in Bekasi</div>
+      )}
+      {isAdminWorkspace ? (
+        <AdminTopbar profile={profile} onSignOut={handleSignOut} onStorefront={() => setPage('shop')} />
+      ) : (
       <header className="site-header">
         <div className="header-inner">
           <button className="brand" onClick={goHome} aria-label="Ghardecia Bakery beranda">
@@ -194,7 +202,7 @@ function App() {
           </div>
         </div>
       </header>
-
+      )}
       {!isSupabaseConfigured && (
         <div className="setup-banner"><CircleHelp size={17} /> Supabase belum terhubung. Salin <code>.env.example</code> menjadi <code>.env</code> dan isi local anon key sebelum menjalankan fitur database.</div>
       )}
@@ -260,16 +268,47 @@ function App() {
         {page === 'admin' && profile?.role === 'admin' && <AdminPage products={products} reloadProducts={loadProducts} notify={notify} />}
       </main>
 
+      {!isAdminWorkspace && (
       <footer className="site-footer">
         <div className="footer-main"><div className="footer-brand"><div className="brand"><span className="brand-mark"><Wheat size={22} /></span><span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span></div><p>A little happiness, freshly baked for you. Terima kasih sudah menjadi bagian dari cerita kami.</p><a className="instagram-link" href="https://www.instagram.com/ghardeciabakery/" target="_blank" rel="noreferrer"><Instagram size={17} /> @ghardeciabakery</a></div><div className="footer-links"><strong>Explore</strong><button onClick={goHome}>Beranda</button><button onClick={() => { goHome(); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }) }}>Menu Kami</button>{session && <button onClick={() => setPage('orders')}>Pesanan Saya</button>}</div><div className="footer-contact"><strong>Say hello</strong><p>Freshly baked, made with love.<br />Bekasi, Indonesia</p><span>Mon — Sun · 08.00 — 17.00</span></div><div className="footer-note">Baked for your little moments <span>♡</span></div></div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Ghardecia Bakery. Made with love.</span><span>Freshly baked · Always delightful</span></div>
       </footer>
+      )}
 
-      {cartOpen && <CartDrawer cart={cart} onClose={() => setCartOpen(false)} onChange={updateCartQuantity} onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }} />}
-      {checkoutOpen && <CheckoutModal cart={cart} subtotal={cartSubtotal} fee={cartSubtotal >= 150000 ? 0 : deliveryFee} pending={pending} onClose={() => setCheckoutOpen(false)} onSubmit={placeOrder} />}
+      {!isAdminWorkspace && cartOpen && <CartDrawer cart={cart} onClose={() => setCartOpen(false)} onChange={updateCartQuantity} onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }} />}
+      {!isAdminWorkspace && checkoutOpen && <CheckoutModal cart={cart} subtotal={cartSubtotal} fee={cartSubtotal >= 150000 ? 0 : deliveryFee} pending={pending} onClose={() => setCheckoutOpen(false)} onSubmit={placeOrder} />}
       {toast && <div className={`toast toast-${toast.tone}`}><span className="toast-icon">{toast.tone === 'success' ? <CheckCircle2 size={17} /> : toast.tone === 'error' ? <CircleHelp size={17} /> : <Sparkles size={17} />}</span>{toast.message}<button onClick={() => setToast(null)} aria-label="Tutup"><X size={15} /></button></div>}
       {!authReady && <div className="boot-overlay"><div className="boot-mark"><Wheat size={26} /></div><span>ghardecia</span><LoaderCircle size={19} className="spin" /></div>}
     </div>
+  )
+}
+
+
+function AdminTopbar({ profile, onSignOut, onStorefront }: {
+  profile: Profile | null
+  onSignOut: () => Promise<void>
+  onStorefront: () => void
+}) {
+  return (
+    <header className="admin-topbar">
+      <div className="admin-topbar-inner">
+        <div className="admin-topbar-brand">
+          <span className="brand-mark"><Wheat size={22} strokeWidth={1.6} /></span>
+          <span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span>
+          <span className="admin-brand-divider" />
+          <span className="admin-brand-context"><strong>ADMIN CONSOLE</strong><small>Store operations</small></span>
+        </div>
+        <div className="admin-topbar-actions">
+          <span className="admin-topbar-state"><span /> Workspace aktif</span>
+          <div className="admin-topbar-user">
+            <span className="avatar"><UserRound size={15} /></span>
+            <span><strong>{profile?.full_name ?? 'Administrator'}</strong><small>Administrator</small></span>
+          </div>
+          <button className="admin-topbar-store" onClick={onStorefront}><Store size={15} /> Lihat toko</button>
+          <button className="admin-topbar-logout" onClick={() => void onSignOut()}><LogOut size={15} /> Keluar</button>
+        </div>
+      </div>
+    </header>
   )
 }
 
@@ -450,7 +489,40 @@ function ProductModal({ product, saving, onClose, onSave }: { product: Product |
   return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><div className="product-modal"><div className="modal-title-row"><div><span className="eyebrow-mini">PRODUCT EDITOR</span><h2>{product ? 'Edit product' : 'Add a new treat'}</h2></div><button className="icon-button" onClick={onClose}><X size={18} /></button></div><form onSubmit={submit} className="product-edit-form"><div className="form-grid"><div className="full"><label>Nama produk</label><input value={name} onChange={(event) => setName(event.target.value)} required minLength={2} placeholder="Contoh: Roti Sobek Cokelat" /></div><div><label>Kategori</label><select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.filter((categoryItem) => categoryItem !== 'Semua').map((item) => <option key={item}>{item}</option>)}</select></div><div><label>Harga (Rupiah)</label><input type="number" min="0" value={price} onChange={(event) => setPrice(event.target.value)} required /></div><div><label>Stok</label><input type="number" min="0" value={stock} onChange={(event) => setStock(event.target.value)} required /></div><div className="full"><label>URL gambar</label><input value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="https://..." /></div><div className="full"><label>Deskripsi</label><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="Ceritakan rasa dan keunikan produk..." /></div></div><div className="toggle-row"><label><input type="checkbox" checked={featured} onChange={(event) => setFeatured(event.target.checked)} /> Produk favorit</label><label><input type="checkbox" checked={available} onChange={(event) => setAvailable(event.target.checked)} /> Tampilkan di katalog</label></div><div className="modal-actions"><button type="button" className="button-outline" onClick={onClose}>Batal</button><button type="submit" className="button-primary" disabled={saving}>{saving ? <LoaderCircle size={16} className="spin" /> : <Check size={16} />} Simpan produk</button></div></form></div></div>
 }
 
+
+type CryptoTab = 'hash' | 'classical' | 'aes' | 'steganography'
+
 function CryptoLab() {
+  const [activeTool, setActiveTool] = useState<CryptoTab>('hash')
+  const tools: { key: CryptoTab; label: string; description: string; icon: LucideIcon }[] = [
+    { key: 'hash', label: 'SHA-256', description: 'Hash & integritas', icon: ShieldCheck },
+    { key: 'classical', label: 'Cipher klasik', description: 'Caesar & Vigenère', icon: KeyRound },
+    { key: 'aes', label: 'AES-256-GCM', description: 'Enkripsi simetris', icon: LockKeyhole },
+    { key: 'steganography', label: 'Steganografi', description: 'Pesan di dalam gambar', icon: ImagePlus },
+  ]
+
+  return (
+    <div className="admin-pane crypto-pane">
+      <div className="admin-pane-title">
+        <div><span className="eyebrow-mini">CRYPTOGRAPHY PLAYGROUND</span><h2>Security & Crypto Lab</h2><p>Praktikum kriptografi klasik, modern, dan steganografi untuk demonstrasi UAS.</p></div>
+        <span className="crypto-algo-pill"><ShieldCheck size={14} /> 4 MODUL AKTIF</span>
+      </div>
+      <div className="crypto-tool-nav" role="tablist" aria-label="Modul laboratorium kriptografi">
+        {tools.map(({ key, label, description, icon: Icon }) => (
+          <button key={key} role="tab" aria-selected={activeTool === key} className={activeTool === key ? 'crypto-tool-tab active' : 'crypto-tool-tab'} onClick={() => setActiveTool(key)}>
+            <span className="crypto-tool-icon"><Icon size={17} /></span><span><strong>{label}</strong><small>{description}</small></span>
+          </button>
+        ))}
+      </div>
+      {activeTool === 'hash' && <Sha256Lab />}
+      {activeTool === 'classical' && <ClassicalCipherLab />}
+      {activeTool === 'aes' && <AesGcmLab />}
+      {activeTool === 'steganography' && <SteganographyLab />}
+    </div>
+  )
+}
+
+function Sha256Lab() {
   const [inputA, setInputA] = useState('Ghardecia Bakery')
   const [inputB, setInputB] = useState('Ghardecia Bakery!')
   const [hashA, setHashA] = useState('')
@@ -459,11 +531,139 @@ function CryptoLab() {
   const result = bitDifference(hashA, hashB)
   const runTest = async () => {
     setCalculating(true)
-    const [a, b] = await Promise.all([sha256(inputA), sha256(inputB)])
-    setHashA(a); setHashB(b); setCalculating(false)
+    try {
+      const [a, b] = await Promise.all([sha256(inputA), sha256(inputB)])
+      setHashA(a); setHashB(b)
+    } finally { setCalculating(false) }
   }
   useEffect(() => { void runTest() }, [])
-  return <div className="admin-pane crypto-pane"><div className="admin-pane-title"><div><span className="eyebrow-mini">CRYPTOGRAPHY PLAYGROUND</span><h2>SHA-256 Crypto Lab</h2><p>Eksperimen hash dan pengujian avalanche effect untuk kebutuhan demonstrasi UAS.</p></div><span className="crypto-algo-pill"><ShieldCheck size={14} /> SHA-256</span></div><div className="crypto-intro"><div className="crypto-intro-icon"><LockKeyhole size={22} /></div><div><strong>Secure order integrity</strong><p>Setiap transaksi dibuat dengan checksum SHA-256 di database. Admin dan pelanggan dapat memverifikasi bahwa data pesanan masih cocok dengan hash yang tersimpan.</p></div></div><div className="crypto-test-card"><div className="crypto-card-head"><div><span className="eyebrow-mini">TEST 01 / AVALANCHE EFFECT</span><h3>One small change. A new fingerprint.</h3><p>Ubah satu karakter pada teks B lalu bandingkan hasil hash.</p></div><span className="test-number">01</span></div><div className="crypto-input-grid"><div><label>Input A — Original text</label><textarea value={inputA} onChange={(event) => setInputA(event.target.value)} rows={2} /><span>Plain text A</span></div><div><label>Input B — Modified text</label><textarea value={inputB} onChange={(event) => setInputB(event.target.value)} rows={2} /><span>Plain text B</span></div></div><button className="button-primary run-crypto" onClick={() => void runTest()} disabled={calculating}>{calculating ? <LoaderCircle size={16} className="spin" /> : <Sparkles size={16} />} Generate SHA-256 hash</button><div className="hash-output-grid"><HashOutput label="SHA-256 · INPUT A" value={hashA} /><HashOutput label="SHA-256 · INPUT B" value={hashB} /></div>{hashA && hashB && <div className="avalanche-result"><div className="avalanche-stat"><strong>{result.changed}<small> / {result.total}</small></strong><span>Bit berbeda</span></div><div className="avalanche-visual"><div className="avalanche-title"><span>AVALANCHE SCORE</span><strong>{result.percentage.toFixed(2)}%</strong></div><div className="progress-track"><div style={{ width: `${result.percentage}%` }} /></div><p>Perubahan kecil pada input menghasilkan perubahan besar pada output hash. Nilai ideal secara statistik mendekati 50%.</p></div><span className="avalanche-check"><CheckCircle2 size={17} /> Test complete</span></div>}</div><div className="crypto-notes"><div><BadgeCheck size={17} /><strong>One-way function</strong><p>Hash SHA-256 tidak dirancang untuk dikembalikan menjadi teks aslinya.</p></div><div><FileCheck2 size={17} /><strong>Integrity check</strong><p>Hash pesanan dihitung dari snapshot data transaksi pada database.</p></div><div><ShieldCheck size={17} /><strong>Repeatable test</strong><p>Input sama akan menghasilkan hash yang sama pada setiap pengujian.</p></div></div></div>
+
+  return (
+    <div className="crypto-module">
+      <div className="crypto-intro"><div className="crypto-intro-icon"><LockKeyhole size={22} /></div><div><strong>Secure order integrity</strong><p>Setiap transaksi dibuat dengan checksum SHA-256 di database. Admin dan pelanggan dapat memverifikasi bahwa data pesanan masih cocok dengan hash yang tersimpan.</p></div></div>
+      <div className="crypto-test-card">
+        <div className="crypto-card-head"><div><span className="eyebrow-mini">TEST 01 / AVALANCHE EFFECT</span><h3>One small change. A new fingerprint.</h3><p>Ubah satu karakter pada teks B lalu bandingkan hasil hash.</p></div><span className="test-number">01</span></div>
+        <div className="crypto-input-grid">
+          <div><label>Input A — Original text</label><textarea value={inputA} onChange={(event) => setInputA(event.target.value)} rows={2} /><span>Plain text A</span></div>
+          <div><label>Input B — Modified text</label><textarea value={inputB} onChange={(event) => setInputB(event.target.value)} rows={2} /><span>Plain text B</span></div>
+        </div>
+        <button className="button-primary run-crypto" onClick={() => void runTest()} disabled={calculating}>{calculating ? <LoaderCircle size={16} className="spin" /> : <Sparkles size={16} />} Generate SHA-256 hash</button>
+        <div className="hash-output-grid"><HashOutput label="SHA-256 · INPUT A" value={hashA} /><HashOutput label="SHA-256 · INPUT B" value={hashB} /></div>
+        {hashA && hashB && <div className="avalanche-result"><div className="avalanche-stat"><strong>{result.changed}<small> / {result.total}</small></strong><span>Bit berbeda</span></div><div className="avalanche-visual"><div className="avalanche-title"><span>AVALANCHE SCORE</span><strong>{result.percentage.toFixed(2)}%</strong></div><div className="progress-track"><div style={{ width: result.percentage + '%' }} /></div><p>Perubahan kecil pada input menghasilkan perubahan besar pada output hash. Nilai ideal secara statistik mendekati 50%.</p></div><span className="avalanche-check"><CheckCircle2 size={17} /> Test complete</span></div>}
+      </div>
+      <div className="crypto-notes"><div><BadgeCheck size={17} /><strong>One-way function</strong><p>Hash SHA-256 tidak dirancang untuk dikembalikan menjadi teks aslinya.</p></div><div><FileCheck2 size={17} /><strong>Integrity check</strong><p>Hash pesanan dihitung dari snapshot data transaksi pada database.</p></div><div><ShieldCheck size={17} /><strong>Repeatable test</strong><p>Input sama akan menghasilkan hash yang sama pada setiap pengujian.</p></div></div>
+    </div>
+  )
+}
+
+function ClassicalCipherLab() {
+  const [algorithm, setAlgorithm] = useState<'caesar' | 'vigenere'>('caesar')
+  const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt')
+  const [input, setInput] = useState('Pesanan roti untuk Ghardecia!')
+  const [shift, setShift] = useState('3')
+  const [key, setKey] = useState('ROTI')
+  const [output, setOutput] = useState('')
+  const [error, setError] = useState('')
+  const runCipher = () => {
+    setError('')
+    try {
+      setOutput(algorithm === 'caesar' ? caesarCipher(input, Number(shift), mode) : vigenereCipher(input, key, mode))
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal memproses cipher.') }
+  }
+  return (
+    <div className="crypto-module">
+      <div className="crypto-module-heading"><div><span className="eyebrow-mini">CLASSICAL CRYPTOGRAPHY</span><h3>Substitution cipher playground</h3><p>Simulasikan proses enkripsi dan dekripsi pesan menggunakan algoritma klasik.</p></div><span className="crypto-algo-pill">EDUKASI</span></div>
+      <div className="crypto-segmented"><button className={algorithm === 'caesar' ? 'selected' : ''} onClick={() => { setAlgorithm('caesar'); setOutput(''); setError('') }}>Caesar Cipher</button><button className={algorithm === 'vigenere' ? 'selected' : ''} onClick={() => { setAlgorithm('vigenere'); setOutput(''); setError('') }}>Vigenère Cipher</button></div>
+      <div className="crypto-segmented crypto-mode-switch"><button className={mode === 'encrypt' ? 'selected' : ''} onClick={() => { setMode('encrypt'); setOutput('') }}>Enkripsi</button><button className={mode === 'decrypt' ? 'selected' : ''} onClick={() => { setMode('decrypt'); setOutput('') }}>Dekripsi</button></div>
+      <div className="crypto-control-grid">
+        <label className="crypto-field crypto-field-full"><span>{mode === 'encrypt' ? 'Pesan asli' : 'Pesan terenkripsi'}</span><textarea value={input} onChange={(event) => setInput(event.target.value)} rows={4} placeholder="Tulis pesan untuk diproses..." /></label>
+        {algorithm === 'caesar' ? <label className="crypto-field"><span>Kunci pergeseran (0–25)</span><input type="number" min="0" max="25" value={shift} onChange={(event) => setShift(event.target.value)} /></label> : <label className="crypto-field"><span>Kata kunci (huruf A–Z)</span><input value={key} onChange={(event) => setKey(event.target.value)} placeholder="Contoh: ROTI" /></label>}
+      </div>
+      <div className="crypto-actions"><button className="button-primary" onClick={runCipher}><KeyRound size={15} /> {mode === 'encrypt' ? 'Enkripsi pesan' : 'Dekripsi pesan'}</button><span>Spasi, angka, dan tanda baca dipertahankan.</span></div>
+      {error && <p className="crypto-error">{error}</p>}
+      {output && <div className="crypto-result-block"><span>HASIL {mode === 'encrypt' ? 'ENKRIPSI' : 'DEKRIPSI'}</span><textarea readOnly value={output} rows={4} /></div>}
+      <div className="crypto-warning"><ShieldCheck size={17} /><p><strong>Catatan keamanan:</strong> Caesar dan Vigenère hanya untuk pembelajaran, bukan untuk melindungi data transaksi nyata.</p></div>
+    </div>
+  )
+}
+
+function AesGcmLab() {
+  const [plainText, setPlainText] = useState('Data pesanan: 2 Roti Unyil, atas nama pelanggan Ghardecia.')
+  const [passphrase, setPassphrase] = useState('')
+  const [payload, setPayload] = useState('')
+  const [decrypted, setDecrypted] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const encrypt = async () => {
+    setBusy(true); setError(''); setDecrypted('')
+    try { setPayload(await encryptAesGcm(plainText, passphrase)) }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Enkripsi AES gagal.') }
+    finally { setBusy(false) }
+  }
+  const decrypt = async () => {
+    setBusy(true); setError(''); setDecrypted('')
+    try { setDecrypted(await decryptAesGcm(payload, passphrase)) }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Dekripsi gagal. Periksa passphrase dan payload.') }
+    finally { setBusy(false) }
+  }
+  return (
+    <div className="crypto-module">
+      <div className="crypto-module-heading"><div><span className="eyebrow-mini">MODERN CRYPTOGRAPHY</span><h3>AES-256-GCM encryption</h3><p>Enkripsi simetris dengan autentikasi data. Kunci diturunkan dari passphrase memakai PBKDF2-SHA-256.</p></div><span className="crypto-algo-pill">256-BIT KEY</span></div>
+      <div className="crypto-intro"><div className="crypto-intro-icon"><LockKeyhole size={22} /></div><div><strong>Enkripsi lokal di browser</strong><p>Proses menggunakan Web Crypto API. Passphrase dan data uji tidak dikirim ke Supabase.</p></div></div>
+      <div className="crypto-control-grid">
+        <label className="crypto-field crypto-field-full"><span>Plaintext / data yang akan dienkripsi</span><textarea value={plainText} onChange={(event) => setPlainText(event.target.value)} rows={4} /></label>
+        <label className="crypto-field"><span>Passphrase (minimal 8 karakter)</span><input type="password" autoComplete="new-password" value={passphrase} onChange={(event) => setPassphrase(event.target.value)} placeholder="Masukkan kata sandi uji" /></label>
+      </div>
+      <div className="crypto-actions"><button className="button-primary" onClick={() => void encrypt()} disabled={busy || passphrase.length < 8}>{busy ? <LoaderCircle size={15} className="spin" /> : <LockKeyhole size={15} />} Enkripsi AES</button><button className="button-outline" onClick={() => void decrypt()} disabled={busy || !payload || passphrase.length < 8}><KeyRound size={15} /> Dekripsi payload</button></div>
+      {error && <p className="crypto-error">{error}</p>}
+      <label className="crypto-field crypto-field-full crypto-payload-field"><span>Payload terenkripsi (JSON)</span><textarea value={payload} onChange={(event) => setPayload(event.target.value)} rows={7} spellCheck={false} placeholder="Hasil AES-256-GCM akan muncul di sini..." /></label>
+      {decrypted && <div className="crypto-result-block"><span>HASIL DEKRIPSI</span><textarea readOnly value={decrypted} rows={4} /></div>}
+      <div className="crypto-info-grid"><div><strong>AES-256</strong><p>Kunci simetris sepanjang 256 bit.</p></div><div><strong>GCM</strong><p>Authenticated encryption yang mendeteksi perubahan ciphertext.</p></div><div><strong>PBKDF2</strong><p>Salt acak, 210.000 iterasi, dan SHA-256 untuk menurunkan kunci.</p></div></div>
+      <div className="crypto-warning"><ShieldCheck size={17} /><p>Ini modul demonstrasi enkripsi di browser; transaksi database tetap menggunakan RLS dan verifikasi SHA-256 yang sudah ada.</p></div>
+    </div>
+  )
+}
+
+function SteganographyLab() {
+  const [cover, setCover] = useState<File | null>(null)
+  const [message, setMessage] = useState('Catatan internal Ghardecia Bakery.')
+  const [encodedImage, setEncodedImage] = useState('')
+  const [metrics, setMetrics] = useState<{ mse: number; psnr: number; bytes: number } | null>(null)
+  const [extracted, setExtracted] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const encode = async () => {
+    if (!cover) { setError('Pilih gambar terlebih dahulu.'); return }
+    if (!message.trim()) { setError('Pesan rahasia tidak boleh kosong.'); return }
+    setBusy(true); setError(''); setEncodedImage(''); setExtracted('')
+    try {
+      const result = await embedLsbMessage(cover, message)
+      const pngBlob = await fetch(result.dataUrl).then((response) => response.blob())
+      const recovered = await extractLsbMessage(pngBlob)
+      setEncodedImage(result.dataUrl)
+      setMetrics({ mse: result.mse, psnr: result.psnr, bytes: result.bytes })
+      setExtracted(recovered)
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal menyisipkan pesan ke gambar.') }
+    finally { setBusy(false) }
+  }
+  return (
+    <div className="crypto-module">
+      <div className="crypto-module-heading"><div><span className="eyebrow-mini">IMAGE STEGANOGRAPHY</span><h3>Least Significant Bit (LSB)</h3><p>Sisipkan pesan UTF-8 pada bit terendah kanal warna RGB. Hasil disimpan sebagai PNG.</p></div><span className="crypto-algo-pill">LSB / PNG</span></div>
+      <div className="crypto-steg-layout">
+        <div className="crypto-steg-form">
+          <label className="crypto-field crypto-field-full"><span>Gambar sampul</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { setCover(event.target.files?.[0] ?? null); setError(''); setEncodedImage(''); setMetrics(null); setExtracted('') }} /></label>
+          {cover && <p className="crypto-file-note"><ImagePlus size={15} /> {cover.name} · {(cover.size / 1024).toFixed(1)} KB</p>}
+          <label className="crypto-field crypto-field-full"><span>Pesan rahasia</span><textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={4} maxLength={5000} placeholder="Tulis pesan yang ingin disembunyikan..." /></label>
+          <div className="crypto-actions"><button className="button-primary" onClick={() => void encode()} disabled={busy || !cover}>{busy ? <LoaderCircle size={15} className="spin" /> : <ImagePlus size={15} />} Sisipkan pesan</button><span>Maksimal 5.000 karakter untuk demo.</span></div>
+          {error && <p className="crypto-error">{error}</p>}
+        </div>
+        <div className="crypto-steg-result">{encodedImage ? <><img className="crypto-steg-preview" src={encodedImage} alt="PNG hasil steganografi" /><a className="button-outline crypto-download" href={encodedImage} download="ghardecia-secret-message.png"><Download size={15} /> Unduh PNG hasil</a></> : <div className="crypto-steg-placeholder"><ImagePlus size={27} /><strong>Preview hasil steganografi</strong><span>Gambar hasil akan tampil di sini.</span></div>}</div>
+      </div>
+      {metrics && <div className="crypto-steg-metrics"><div><span>UKURAN PESAN</span><strong>{metrics.bytes} byte</strong><small>Panjang pesan UTF-8</small></div><div><span>MSE</span><strong>{metrics.mse.toFixed(6)}</strong><small>Selisih kuadrat rata-rata piksel RGB</small></div><div><span>PSNR</span><strong>{metrics.psnr === Infinity ? '∞ dB' : metrics.psnr.toFixed(2) + ' dB'}</strong><small>Semakin tinggi, semakin mirip gambar</small></div></div>}
+      {extracted && <div className="crypto-result-block"><span>PESAN YANG BERHASIL DIEKSTRAK</span><textarea readOnly value={extracted} rows={3} /></div>}
+      <div className="crypto-warning"><ShieldCheck size={17} /><p>PNG menjaga bit pesan. Resize, kompresi JPEG, atau pengeditan gambar setelah penyisipan dapat merusak pesan tersembunyi.</p></div>
+    </div>
+  )
 }
 
 function HashOutput({ label, value }: { label: string; value: string }) {

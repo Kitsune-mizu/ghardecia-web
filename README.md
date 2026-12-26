@@ -16,7 +16,7 @@ Aplikasi web UMKM bakery berbasis React + TypeScript + Vite dengan Supabase loka
 - Dashboard ringkasan pesanan, produk, dan nilai transaksi.
 - Tambah, edit, hapus, tampilkan/sembunyikan produk, serta atur stok.
 - Kelola status pesanan pelanggan.
-- Crypto Lab untuk demonstrasi SHA-256 dan avalanche effect.
+- Security & Crypto Lab: SHA-256/Avalanche Effect, Caesar Cipher, Vigenère Cipher, AES-256-GCM, dan Steganografi Gambar LSB dengan pengukuran MSE/PSNR.
 
 ### Keamanan dan database
 - Supabase Auth untuk autentikasi email/password.
@@ -109,7 +109,7 @@ npm run typecheck
 npm run build
 ```
 
-Di aplikasi, masuk menggunakan akun admin lalu buka **Admin → Crypto Lab**. Ubah satu karakter pada input B dan jalankan pengujian. Output menampilkan digest SHA-256 dan persentase bit yang berubah (avalanche effect).
+Di aplikasi, masuk menggunakan akun admin lalu buka **Admin → Crypto Lab**. Modul tersedia: (1) SHA-256 dengan pengujian avalanche effect; (2) Caesar/Vigenère untuk enkripsi dan dekripsi klasik; (3) AES-256-GCM dengan passphrase, PBKDF2-SHA-256, salt dan IV acak; (4) steganografi gambar LSB untuk menyisipkan/mengekstrak pesan serta mengukur MSE dan PSNR. Caesar/Vigenère hanya untuk pembelajaran. AES di Crypto Lab adalah demo browser dan tidak otomatis mengenkripsi kolom pesanan database. Gunakan PNG untuk menjaga pesan LSB.
 
 Pelanggan dapat membuka **Pesanan Saya → Verify SHA-256**. Admin dapat melakukan verifikasi pada halaman **Admin → Pesanan**.
 
