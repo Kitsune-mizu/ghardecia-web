@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, CakeSlice, Check, ChevronDown, LoaderCircle, Menu, Minus, Package, Plus, Search, ShieldCheck, ArrowUp, ArrowUpDown, ShoppingBasket, Sparkles, Truck, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CakeSlice, Check, ChevronDown, LoaderCircle, Minus, Package, Plus, Search, ShieldCheck, ArrowUpDown, ShoppingBasket, Sparkles, Truck, X } from 'lucide-react'
 import { productImageSource } from '../lib/secure-media'
 import { formatRupiah } from '../lib/format'
 import { type Product } from '../types'
-import { categories } from '../constants'
 import { ProductCard, RefreshButton, useScrollLock } from './shared'
+import { categories } from '../constants'
 
 export function getCustomerProductMeta(category: string) {
   const cat = category.toLowerCase()

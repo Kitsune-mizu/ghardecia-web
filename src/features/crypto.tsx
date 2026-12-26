@@ -3,11 +3,9 @@ import { ArrowRight, CheckCircle2, CircleHelp, FileCheck2, LoaderCircle, LockKey
 import { addPngTextMetadata, compareImageQuality, createImageDifferenceViews, embedLsbMessage, extractLsbPayload, readPngTextMetadata, sha256Hex } from '../lib/crypto-suite'
 import { decryptEncryptedImage, encryptProtectedImage, fetchProtectedImage, listProtectedImages, storeEncryptedImage, type ProtectedImageAsset } from '../lib/secure-media'
 import { clearCryptoHistory, loadCryptoHistory, loadCryptoWorkflow, saveCryptoWorkflow, type CryptoHistoryEntry, type CryptoWorkflowSnapshot } from '../lib/crypto-history'
-import { type Product } from '../types'
 import { RefreshButton } from './shared'
 
 type CryptoTab = 'workflow' | 'inspect' | 'drive'
-
 
 export function createEmptyCryptoWorkflow(): CryptoWorkflowSnapshot {
   const now = new Date().toISOString()
@@ -562,6 +560,4 @@ export function EncryptedDriveLab() {
     <div className="crypto-warning"><ShieldCheck size={17} /><p><strong>Catatan galeri:</strong> galeri hanya menampilkan aset yang dibuat melalui Crypto Lab dan tercatat di Supabase, bukan semua file manual dalam folder Drive. Pilih aset di sini untuk dipakai sebagai foto produk.</p></div>
   </div>
 }
-
-let activeScrollLocks = 0
 

@@ -3,7 +3,9 @@ import { type FormEvent } from 'react'
 import { ArrowRight, Banknote, CheckCircle2, CreditCard, LoaderCircle, LockKeyhole, Minus, Plus, ShieldCheck, ShoppingBasket, Trash2, Truck, X } from 'lucide-react'
 import { productImageSource } from '../lib/secure-media'
 import { formatRupiah } from '../lib/format'
-import { type CartLine, type Order, type OrderStatus } from '../types'
+import { type CartLine, type Order } from '../types'
+import { useScrollLock } from './shared'
+import { deliveryFee } from '../constants'
 
 export function CartDrawer({ cart, onClose, onChange, onCheckout, onExplore }: { cart: CartLine[]; onClose: () => void; onChange: (id: string, quantity: number) => void; onCheckout: () => void; onExplore: () => void }) {
   useScrollLock(true)
@@ -75,23 +77,4 @@ export function CheckoutModal({ cart, subtotal, fee, pending, onClose, onSubmit 
   const submit = (event: FormEvent) => { event.preventDefault(); onSubmit({ customerName, phone, address, notes, paymentMethod }) }
   return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) onClose() }}><div className="checkout-modal" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Checkout pesanan"><div className="modal-title-row"><div><span className="eyebrow-mini">ONE LAST STEP</span><h2>Complete your order</h2></div><button className="icon-button" onClick={onClose} disabled={pending} aria-label="Tutup checkout"><X size={18} /></button></div><div className="checkout-layout"><form className="checkout-form" onSubmit={submit}><label>Nama penerima</label><input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Nama lengkap" minLength={2} required /><label>Nomor WhatsApp</label><input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="08xxxxxxxxxx" minLength={8} required /><label>Alamat pengiriman</label><textarea value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Nama jalan, nomor rumah, kecamatan, kota..." minLength={8} rows={3} required /><label>Catatan (opsional)</label><textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Contoh: jangan terlalu manis, pagar warna putih..." rows={2} /><label>Metode pembayaran</label><div className="payment-options"><button type="button" className={paymentMethod === 'transfer' ? 'payment-option active' : 'payment-option'} onClick={() => setPaymentMethod('transfer')}><CreditCard size={17} /><span>Transfer bank<small>Konfirmasi manual</small></span>{paymentMethod === 'transfer' && <CheckCircle2 size={16} />}</button><button type="button" className={paymentMethod === 'cod' ? 'payment-option active' : 'payment-option'} onClick={() => setPaymentMethod('cod')}><Banknote size={17} /><span>Bayar di tempat<small>Cash on delivery</small></span>{paymentMethod === 'cod' && <CheckCircle2 size={16} />}</button></div><button className="button-primary place-order-button" type="submit" disabled={pending}>{pending ? <LoaderCircle className="spin" size={17} /> : <LockKeyhole size={16} />} Buat pesanan <ArrowRight size={16} /></button><span className="secure-note"><ShieldCheck size={13} /> Pesanan diverifikasi dengan SHA-256 integrity hash.</span></form><div className="checkout-summary"><h3>Order summary <span>{cart.length} items</span></h3>{cart.map((line) => <div className="checkout-product" key={line.product.id}><img src={productImageSource(line.product.image_url)} alt={line.product.name} /><div><strong>{line.product.name}</strong><small>{line.quantity} × {formatRupiah(line.product.price)}</small></div><b>{formatRupiah(line.quantity * line.product.price)}</b></div>)}<div className="summary-line"><span>Subtotal</span><b>{formatRupiah(subtotal)}</b></div><div className="summary-line"><span>Delivery</span><b>{fee === 0 ? 'FREE' : formatRupiah(fee)}</b></div><div className="summary-line summary-grand"><span>Total</span><b>{formatRupiah(subtotal + fee)}</b></div><div className="checkout-delivery-note"><Truck size={16} /> Free delivery for orders above Rp150.000</div></div></div></div></div>
 }
-
-// === GHARDECIA USER ORDERS V1 START ===
-const customerOrderSteps: { key: Exclude<OrderStatus, 'cancelled'>; label: string; hint: string }[] = [
-  { key: 'pending', label: 'Menunggu', hint: 'Pesanan masuk dan menunggu konfirmasi toko.' },
-  { key: 'confirmed', label: 'Dikonfirmasi', hint: 'Pesanan sudah diterima dan dikonfirmasi.' },
-  { key: 'processing', label: 'Diproses', hint: 'Produk sedang disiapkan dan dipanggang.' },
-  { key: 'ready', label: 'Siap diantar', hint: 'Pesanan selesai dikemas dan siap dikirim.' },
-  { key: 'completed', label: 'Selesai', hint: 'Pesanan telah diterima pelanggan.' },
-]
-
-const customerOrderFilters: { value: 'all' | OrderStatus; label: string }[] = [
-  { value: 'all', label: 'Semua pesanan' },
-  { value: 'pending', label: 'Menunggu' },
-  { value: 'confirmed', label: 'Dikonfirmasi' },
-  { value: 'processing', label: 'Diproses' },
-  { value: 'ready', label: 'Siap diantar' },
-  { value: 'completed', label: 'Selesai' },
-  { value: 'cancelled', label: 'Dibatalkan' },
-]
 

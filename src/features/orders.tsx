@@ -1,11 +1,30 @@
 import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Banknote, Check, CheckCircle2, ChevronDown, Clock3, CreditCard, FileCheck2, LoaderCircle, Package, Search, ShieldCheck, ShoppingBag, ArrowUp, UserRound, Copy, Eye, MapPin, Phone, X } from 'lucide-react'
+import { ArrowRight, Banknote, Check, CheckCircle2, ChevronDown, Clock3, CreditCard, FileCheck2, LoaderCircle, Package, Search, ShieldCheck, ShoppingBag, UserRound, Copy, Eye, MapPin, Phone, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { formatDate, formatRupiah, shortOrderId } from '../lib/format'
 import { type Order, type OrderStatus } from '../types'
-import type { ToastState } from '../app-types'
 import { RefreshButton, useScrollLock } from './shared'
+import type { ToastState } from '../app-types'
+
+// === GHARDECIA USER ORDERS V1 START ===
+const customerOrderSteps: { key: Exclude<OrderStatus, 'cancelled'>; label: string; hint: string }[] = [
+  { key: 'pending', label: 'Menunggu', hint: 'Pesanan masuk dan menunggu konfirmasi toko.' },
+  { key: 'confirmed', label: 'Dikonfirmasi', hint: 'Pesanan sudah diterima dan dikonfirmasi.' },
+  { key: 'processing', label: 'Diproses', hint: 'Produk sedang disiapkan dan dipanggang.' },
+  { key: 'ready', label: 'Siap diantar', hint: 'Pesanan selesai dikemas dan siap dikirim.' },
+  { key: 'completed', label: 'Selesai', hint: 'Pesanan telah diterima pelanggan.' },
+]
+
+const customerOrderFilters: { value: 'all' | OrderStatus; label: string }[] = [
+  { value: 'all', label: 'Semua pesanan' },
+  { value: 'pending', label: 'Menunggu' },
+  { value: 'confirmed', label: 'Dikonfirmasi' },
+  { value: 'processing', label: 'Diproses' },
+  { value: 'ready', label: 'Siap diantar' },
+  { value: 'completed', label: 'Selesai' },
+  { value: 'cancelled', label: 'Dibatalkan' },
+]
 
 export async function copyOrderText(value: string) {
   if (navigator.clipboard?.writeText) {

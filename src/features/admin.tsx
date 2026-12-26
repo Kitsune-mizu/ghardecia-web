@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type FormEvent } from 'react'
-import { ArrowRight, Banknote, CakeSlice, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, FileCheck2, LoaderCircle, LockKeyhole, Package, Plus, ShieldCheck, ShoppingBag, ArrowUp, SlidersHorizontal, Sparkles, Store, Trash2, Eye, ImagePlus, X, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Banknote, CakeSlice, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, FileCheck2, LoaderCircle, LockKeyhole, Package, Plus, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Trash2, Eye, ImagePlus, X, type LucideIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { fetchProtectedImage, listProtectedImages, productImageSource, type ProtectedImageAsset } from '../lib/secure-media'
 import { formatDate, formatRupiah, shortOrderId } from '../lib/format'
 import { type Order, type OrderStatus, type Product } from '../types'
-import type { ToastState } from '../app-types'
-import { categories } from '../constants'
-import { RefreshButton } from './shared'
+import { RefreshButton, useScrollLock } from './shared'
 import { StatusBadge, OrderStatusDropdown, OrderDetailModal } from './orders'
 import { CryptoLab } from './crypto'
 import { slugify } from '../lib/slugify'
+import type { ToastState } from '../app-types'
+import { categories } from '../constants'
 
 export function AdminPage({ products, reloadProducts, notify }: { products: Product[]; reloadProducts: () => Promise<void>; notify: (message: string, tone?: NonNullable<ToastState>['tone']) => void }) {
   const [tab, setTab] = useState<'overview' | 'products' | 'orders' | 'crypto'>(() => {
@@ -428,10 +428,3 @@ export function ProductModal({ product, saving, onClose, onSave }: { product: Pr
     </div>
   )
 }
-type CryptoTab = 'workflow' | 'inspect' | 'drive'
-
-
-export function slugify(value: string) {
-  return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `product-${Date.now()}`
-}
-
