@@ -53,7 +53,7 @@ npm install
 Pastikan Docker Desktop sudah aktif, lalu jalankan:
 
 ```powershell
-npx supabase start
+supabase start
 ```
 
 Jika ini pertama kali dijalankan, Supabase akan mengunduh image Docker yang dibutuhkan.
@@ -61,7 +61,7 @@ Jika ini pertama kali dijalankan, Supabase akan mengunduh image Docker yang dibu
 ### 4. Terapkan migration dan seed data
 
 ```powershell
-npx supabase db reset
+supabase db reset
 ```
 
 Perintah tersebut membangun schema dari migration dan memasukkan akun serta produk demo dari `supabase/seed.sql`.
@@ -69,13 +69,13 @@ Perintah tersebut membangun schema dari migration dan memasukkan akun serta prod
 ### 5. Ambil URL dan anon key lokal
 
 ```powershell
-npx supabase status -o env
+supabase status -o env
 ```
 
-Salin nilai `API_URL` dan `ANON_KEY` dari hasil perintah tersebut. Buat file `.env` di root proyek berdasarkan `.env.example`:
+Salin nilai `API_URL` dan `ANON_KEY` (Publishable Key untuk frontend) dari hasil perintah tersebut. Buat file `.env` di root proyek berdasarkan `.env.example`:
 
 ```env
-VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_URL=http://127.0.0.1:54331
 VITE_SUPABASE_ANON_KEY=ISI_DENGAN_ANON_KEY_LOKAL
 ```
 
@@ -91,7 +91,7 @@ npm run dev
 
 Buka browser ke `http://localhost:5173`.
 
-Supabase Studio lokal tersedia di `http://127.0.0.1:54323`.
+Supabase Studio lokal tersedia di `http://127.0.0.1:54333`. API lokal berjalan di port `54331` dan PostgreSQL di port `54332` (terpisah dari instance Hi-B).
 
 ## Akun demo lokal
 

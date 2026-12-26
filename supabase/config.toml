@@ -23,10 +23,9 @@ additional_redirect_urls = ["http://127.0.0.1:5173"]
 enable_signup = false
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
-password_min_length = 8
 
 [auth.email]
-enable = true
+enabled = true
 enable_confirmations = false
 secure_password_change = false
 
