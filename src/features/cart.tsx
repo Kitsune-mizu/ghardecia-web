@@ -3,7 +3,7 @@ import { type FormEvent } from 'react'
 import { ArrowRight, Banknote, CheckCircle2, CreditCard, LoaderCircle, LockKeyhole, Minus, Plus, ShieldCheck, ShoppingBasket, Trash2, Truck, X } from 'lucide-react'
 import { productImageSource } from '../lib/secure-media'
 import { formatRupiah } from '../lib/format'
-import { type CartLine, type Order } from '../types'
+import { type CartLine } from '../types'
 import { useScrollLock } from './shared'
 import { deliveryFee } from '../constants'
 
