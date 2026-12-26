@@ -5801,3 +5801,96 @@ body:has(.app-shell-admin) {
   }
 }
 /* === GHARDECIA CRYPTO FILE BUTTON & CHART V1 END === */
+
+/* === GHARDECIA ADMIN LOGO STATIC V1 START === */
+.admin-topbar-brand,
+.admin-topbar-brand-btn {
+  padding: 0;
+  margin-left: 0;
+  border: 0;
+  background: transparent !important;
+  cursor: default !important;
+  pointer-events: none;
+  user-select: none;
+  transform: none !important;
+  transition: none !important;
+}
+
+.admin-topbar-brand:hover,
+.admin-topbar-brand-btn:hover {
+  background: transparent !important;
+  transform: none !important;
+}
+/* === GHARDECIA ADMIN LOGO STATIC V1 END === */
+
+/* === GHARDECIA ADMIN BUTTON FLAT V1 START === */
+.admin-topbar-store,
+.admin-topbar-logout {
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+.admin-topbar-store:hover,
+.admin-topbar-logout:hover,
+.admin-topbar-store:active,
+.admin-topbar-logout:active {
+  box-shadow: none !important;
+  transform: none !important;
+}
+/* === GHARDECIA ADMIN BUTTON FLAT V1 END === */
+
+/* === GHARDECIA CHOOSE FILE FLAT V1 START === */
+input[type="file"],
+.crypto-field input[type="file"],
+.crypto-pane input[type="file"],
+input[type="file"]:hover,
+.crypto-field input[type="file"]:hover,
+.crypto-pane input[type="file"]:hover,
+input[type="file"]:focus,
+input[type="file"]:focus-visible,
+.crypto-field input[type="file"]:focus,
+.crypto-pane input[type="file"]:focus {
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+input[type="file"]::file-selector-button,
+.crypto-field input[type="file"]::file-selector-button,
+.crypto-pane input[type="file"]::file-selector-button,
+input[type="file"]::file-selector-button:hover,
+.crypto-field input[type="file"]::file-selector-button:hover,
+.crypto-pane input[type="file"]::file-selector-button:hover,
+input[type="file"]::file-selector-button:active,
+.crypto-field input[type="file"]::file-selector-button:active,
+.crypto-pane input[type="file"]::file-selector-button:active,
+input[type="file"]::-webkit-file-upload-button,
+.crypto-field input[type="file"]::-webkit-file-upload-button,
+.crypto-pane input[type="file"]::-webkit-file-upload-button,
+input[type="file"]::-webkit-file-upload-button:hover,
+.crypto-field input[type="file"]::-webkit-file-upload-button:hover,
+.crypto-pane input[type="file"]::-webkit-file-upload-button:hover,
+input[type="file"]::-webkit-file-upload-button:active,
+.crypto-field input[type="file"]::-webkit-file-upload-button:active,
+.crypto-pane input[type="file"]::-webkit-file-upload-button:active {
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+  background: #e8d8c4 !important;
+  border-color: #d4bfa4 !important;
+  color: #4f3d2d !important;
+}
+/* === GHARDECIA CHOOSE FILE FLAT V1 END === */
+
+/* === GHARDECIA CRYPTO TOOL TABS NO SHADOW V1 START === */
+.crypto-tool-nav .crypto-tool-tab,
+.crypto-tool-nav .crypto-tool-tab:hover,
+.crypto-tool-nav .crypto-tool-tab:focus,
+.crypto-tool-nav .crypto-tool-tab:focus-visible,
+.crypto-tool-nav .crypto-tool-tab:active,
+.crypto-tool-nav .crypto-tool-tab.active,
+.crypto-tool-nav .crypto-tool-tab.active:hover {
+  box-shadow: none !important;
+}
+/* === GHARDECIA CRYPTO TOOL TABS NO SHADOW V1 END === */
