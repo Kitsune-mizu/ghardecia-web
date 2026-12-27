@@ -460,11 +460,14 @@ async function handlePost(request: Request): Promise<Response> {
 
   if (body.action === 'list') {
     const requestedLimit = Number(body.limit)
+    const requestedOffset = Number(body.offset)
     const limit = Number.isInteger(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 100
+    const offset = Number.isInteger(requestedOffset) ? Math.min(10000, Math.max(0, requestedOffset)) : 0
     const { data, error } = await adminDb.from('product_image_assets')
       .select('id, filename_ciphertext, mime_type, byte_size, created_at')
       .order('created_at', { ascending: false })
-      .limit(limit)
+      .order('id', { ascending: false })
+      .range(offset, offset + limit - 1)
     if (error) throw new HttpError(500, 'Gagal memuat galeri foto terenkripsi.')
     const assets = await Promise.all((data ?? []).map(async (asset) => ({
       id: asset.id,

@@ -87,10 +87,11 @@ export async function decryptEncryptedImage(file: File): Promise<{ blob: Blob; f
   return { blob: await response.blob(), filename }
 }
 
-export async function listProtectedImages(limit = 100): Promise<ProtectedImageAsset[]> {
+export async function listProtectedImages(limit = 100, offset = 0): Promise<ProtectedImageAsset[]> {
   const safeLimit = Math.min(100, Math.max(1, Math.floor(Number.isFinite(limit) ? limit : 100)))
+  const safeOffset = Math.min(10000, Math.max(0, Math.floor(Number.isFinite(offset) ? offset : 0)))
   const { data, error } = await supabase.functions.invoke('media-assets', {
-    body: { action: 'list', limit: safeLimit },
+    body: { action: 'list', limit: safeLimit, offset: safeOffset },
   })
   const result = await ensureSuccess(data as { assets: ProtectedImageAsset[] } | null, error)
   return result.assets ?? []

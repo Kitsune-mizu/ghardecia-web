@@ -525,8 +525,11 @@ export function ImageInspector() {
 }
 
 export function EncryptedDriveLab() {
+  const pageSize = 24
   const [assets, setAssets] = useState<ProtectedImageAsset[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(true)
   const [openingId, setOpeningId] = useState('')
   const [preview, setPreview] = useState('')
   const [selected, setSelected] = useState<ProtectedImageAsset | null>(null)
@@ -534,10 +537,30 @@ export function EncryptedDriveLab() {
 
   const refresh = async () => {
     setLoading(true); setError('')
-    try { setAssets(await listProtectedImages()) }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal memuat daftar Google Drive.') }
-    finally { setLoading(false) }
+    try {
+      const firstPage = await listProtectedImages(pageSize, 0)
+      setAssets(firstPage)
+      setHasMore(firstPage.length === pageSize)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal memuat daftar Google Drive.')
+    } finally { setLoading(false) }
   }
+
+  const loadMore = async () => {
+    if (loadingMore || loading || !hasMore) return
+    setLoadingMore(true); setError('')
+    try {
+      const nextPage = await listProtectedImages(pageSize, assets.length)
+      setAssets((current) => {
+        const existingIds = new Set(current.map((asset) => asset.id))
+        return [...current, ...nextPage.filter((asset) => !existingIds.has(asset.id))]
+      })
+      setHasMore(nextPage.length === pageSize)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal memuat aset Drive berikutnya.')
+    } finally { setLoadingMore(false) }
+  }
+
   useEffect(() => { void refresh() }, [])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
@@ -556,6 +579,7 @@ export function EncryptedDriveLab() {
     <div className="crypto-actions"><RefreshButton className="button-primary" size={15} loading={loading} onClick={refresh} label="Muat galeri Drive" /><span>{assets.length} gambar terdaftar di Ghardecia</span></div>
     {error && <p className="crypto-error">{error}</p>}
     {assets.length ? <div className="crypto-drive-gallery">{assets.map((asset) => <article className={selected?.id === asset.id ? 'crypto-drive-card selected' : 'crypto-drive-card'} key={asset.id}><div className="crypto-drive-card-preview">{selected?.id === asset.id && preview ? <img src={preview} alt={asset.filename} /> : <LockKeyhole size={23} />}</div><div><strong>{asset.filename}</strong><small>{(asset.byte_size / 1024).toFixed(1)} KB · {new Date(asset.created_at).toLocaleString('id-ID')}</small><code>{asset.id}.enc</code></div><button className="button-outline compact" onClick={() => void openPreview(asset)} disabled={openingId === asset.id}>{openingId === asset.id ? <LoaderCircle size={14} className="spin" /> : <KeyRound size={14} />} Dekripsi & lihat</button></article>)}</div> : !loading && !error ? <div className="crypto-steg-placeholder secure-empty"><LockKeyhole size={26} /><strong>Belum ada file terenkripsi</strong><span>Gunakan langkah Proses Gambar dan simpan file .enc ke Drive.</span></div> : null}
+    {assets.length > 0 && hasMore && <div className="crypto-actions"><button className="button-outline" onClick={() => void loadMore()} disabled={loadingMore || loading}>{loadingMore ? <LoaderCircle size={14} className="spin" /> : <ArrowRight size={14} />} {loadingMore ? 'Memuat aset...' : 'Muat 24 aset berikutnya'}</button></div>}
     {preview && selected && <div className="secure-decrypted-preview"><div><strong>Pratinjau hasil dekripsi</strong><span>{selected.filename} · {selected.mime_type}</span></div><img src={preview} alt={selected.filename} /><a className="button-outline crypto-download" href={preview} download={selected.filename}><Download size={15} /> Simpan gambar normal</a></div>}
     <div className="crypto-warning"><ShieldCheck size={17} /><p><strong>Catatan galeri:</strong> galeri hanya menampilkan aset yang dibuat melalui Crypto Lab dan tercatat di Supabase, bukan semua file manual dalam folder Drive. Pilih aset di sini untuk dipakai sebagai foto produk.</p></div>
   </div>
