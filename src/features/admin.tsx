@@ -426,7 +426,7 @@ export function ProductModal({ product, saving, onClose, onSave }: { product: Pr
   const selectedAssetName = assets.find((asset) => imageUrl === 'ghardecia-asset:' + asset.id)?.filename
 
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <div className="modal-backdrop">
       <div className="product-modal product-editor-modal" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Editor produk">
         <div className="modal-title-row">
           <div>
