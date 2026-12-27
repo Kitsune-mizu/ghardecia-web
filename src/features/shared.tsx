@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLenis } from 'lenis/react'
 import { AlertTriangle, ArrowUpRight, LoaderCircle, LogOut, ShieldCheck, RefreshCw, Sparkles, Store, UserRound, Wheat, type LucideIcon } from 'lucide-react'
 import { productImageSource } from '../lib/secure-media'
@@ -238,20 +239,31 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   useEffect(() => {
     if (!open) return
+    const previousOverflow = document.body.style.overflow
+    const previousOverscroll = document.body.style.overscrollBehavior
+    document.body.style.overflow = 'hidden'
+    document.body.style.overscrollBehavior = 'none'
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !busy) { event.preventDefault(); onCancel() }
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.body.style.overscrollBehavior = previousOverscroll
+      window.removeEventListener('keydown', handleKeyDown)
+    }
   }, [open, busy, onCancel])
 
-  if (!open) return null
+  if (!open || typeof document === 'undefined') return null
 
-  return (
+  return createPortal(
     <div className="confirm-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onCancel() }}>
       <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-description">
-        <span className={'confirm-dialog-icon ' + variant}><Icon size={21} strokeWidth={1.8} /></span>
-        <span className="eyebrow-mini">GHARDECIA · KONFIRMASI</span>
+        <div className="confirm-dialog-heading">
+          <span className={'confirm-dialog-icon ' + variant}><Icon size={20} strokeWidth={1.8} /></span>
+          <span className="eyebrow-mini">GHARDECIA · KONFIRMASI</span>
+        </div>
         <h2 id="confirm-dialog-title">{title}</h2>
         <p id="confirm-dialog-description">{description}</p>
         <div className="confirm-dialog-actions">
@@ -262,6 +274,7 @@ export function ConfirmDialog({
           </button>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
