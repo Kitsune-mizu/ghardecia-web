@@ -491,7 +491,7 @@ function App() {
         <div className="header-inner">
           <button className="brand" onClick={() => { goHome(); if (page === 'shop') scrollToTop() }} aria-label="Ghardecia Bakery beranda">
             <span className="brand-mark"><Wheat size={19} strokeWidth={1.6} /></span>
-            <span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span>
+            <span className="brand-word"><strong>ghardecia</strong><small>BAKERY</small></span>
           </button>
           <nav className={`main-nav ${mobileMenuOpen ? 'open' : ''}`} aria-label="Navigasi utama">
             <button className={page === 'shop' ? 'nav-link active' : 'nav-link'} onClick={() => { goHome(); if (page === 'shop') scrollToTop() }}>Beranda</button>
@@ -534,7 +534,7 @@ function App() {
               <div className="hero-copy">
                 <div className="eyebrow"><span /> THE LITTLE JOY IN EVERY BITE</div>
                 <h1>Hangat dari oven,<br /><em>dekat di hati.</em></h1>
-                <p>Roti dan pastry pilihan yang dibuat dengan sepenuh hati. Temukan rasa favoritmu, dan jadikan hari terasa lebih istimewa.</p>
+                <p>Roti lembut dan donat dengan aneka topping keju, susu, gula salju, serta selai kacang, dibuat dengan sepenuh hati. Temukan rasa favoritmu dan jadikan hari terasa lebih istimewa.</p>
                 <div className="hero-actions">
                   <button className="button-primary" onClick={() => navigateToSection('catalog')}>Jelajahi Menu <ArrowRight size={16} /></button>
                   <span className="hero-note"><span className="hero-note-icon"><Heart size={13} fill="currentColor" /></span> Freshly baked with love</span>
@@ -591,7 +591,7 @@ function App() {
             </section>
 
             <section className="story-section reveal" id="story">
-              <div className="story-image"><img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1100&q=85" alt="Pastry yang baru dipanggang" /><span className="story-image-tag">A LITTLE HAPPINESS</span></div>
+              <div className="story-image"><img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1100&q=85" alt="Sajian Ghardecia yang baru dipanggang" /><span className="story-image-tag">A LITTLE HAPPINESS</span></div>
               <div className="story-copy"><div className="eyebrow"><span /> OUR LITTLE STORY</div><h2>Bukan sekadar roti,<br /><em>ini tentang rasa.</em></h2><p>Setiap sajian Ghardecia dibuat dengan bahan premium pilihan, diproses secara cermat, dan dipanggang untuk menghadirkan rasa serta kualitas terbaik di setiap gigitan.</p><div className="signature">Made with love <span>♡</span></div><button className="text-link" onClick={() => navigateToSection('catalog')}>Temukan menu kami <ArrowUpRight size={15} /></button></div>
             </section>
 
@@ -612,9 +612,9 @@ function App() {
         {isLoginView && (
           <div className="auth-standalone-shell">
             <div className="auth-standalone-bar">
-              <div className="auth-standalone-brand" aria-label="Ghardecia Bakery & Pastry">
+              <div className="auth-standalone-brand" aria-label="Ghardecia Bakery">
                 <span className="brand-mark"><Wheat size={20} strokeWidth={1.6} /></span>
-                <span className="brand-word"><strong>ghardecia</strong><small>BAKERY &amp; PASTRY</small></span>
+                <span className="brand-word"><strong>ghardecia</strong><small>BAKERY</small></span>
               </div>
               <button
                 type="button"
@@ -640,7 +640,7 @@ function App() {
       <footer className="site-footer">
         <div className="footer-main">
           <div className="footer-brand">
-            <div className="brand"><span className="brand-mark"><Wheat size={19} /></span><span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span></div>
+            <div className="brand"><span className="brand-mark"><Wheat size={19} /></span><span className="brand-word"><strong>ghardecia</strong><small>BAKERY</small></span></div>
             <p>A little happiness, freshly baked for you. Terima kasih sudah menjadi bagian dari cerita kami.</p>
             <a className="instagram-link" href="https://www.instagram.com/ghardeciabakery/" target="_blank" rel="noreferrer"><Instagram size={16} /> @ghardeciabakery</a>
           </div>

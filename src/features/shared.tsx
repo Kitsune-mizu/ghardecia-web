@@ -17,7 +17,7 @@ export function AdminTopbar({ profile, onSignOut, onStorefront, onAdmin, isPrevi
       <div className="admin-topbar-inner">
         <button type="button" className="admin-topbar-brand admin-topbar-brand-btn" onClick={onAdmin} aria-label="Kembali ke dashboard admin">
           <span className="brand-mark"><Wheat size={22} strokeWidth={1.6} /></span>
-          <span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span>
+          <span className="brand-word"><strong>ghardecia</strong><small>BAKERY</small></span>
           <span className="admin-brand-divider" />
           <span className="admin-brand-context"><strong>ADMIN CONSOLE</strong><small>{isPreview ? 'Tinjau produk' : 'Store operations'}</small></span>
         </button>
@@ -52,7 +52,7 @@ export function ProductImage({ value, alt, loading }: { value: string; alt: stri
       <div className="product-image-fallback" role="img" aria-label={`Foto produk ${alt} tidak tersedia`}>
         <span className="product-image-fallback-mark"><Wheat size={31} strokeWidth={1.35} /></span>
         <span className="product-image-fallback-word">ghardecia</span>
-        <span className="product-image-fallback-caption">BAKERY &amp; PASTRY</span>
+        <span className="product-image-fallback-caption">BAKERY</span>
       </div>
     )
   }
