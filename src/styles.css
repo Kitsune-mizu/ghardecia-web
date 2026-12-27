@@ -10816,12 +10816,16 @@ button:focus-visible {
 
 .crypto-difference-image-wrap {
   display: block;
-  cursor: grab;
+  cursor: default;
   user-select: none;
   -webkit-user-select: none;
   touch-action: pan-x pan-y;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+}
+
+.crypto-difference-image-wrap.is-zoomed {
+  cursor: grab;
 }
 
 .crypto-difference-image-wrap.is-panning {
@@ -10841,9 +10845,6 @@ button:focus-visible {
   -webkit-user-drag: none;
 }
 
-.crypto-difference-image-wrap:has(.crypto-difference-image[style*="width: 100%"]) {
-  cursor: default;
-}
 
 :root[data-ghardecia-theme="green"] .crypto-difference-zoom-actions > button {
   border-color: #c3ddc8;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { ArrowRight, CheckCircle2, CircleHelp, FileCheck2, LoaderCircle, LockKeyhole, ShieldCheck, ImagePlus, KeyRound, Download, Trash2, X, ZoomIn, ZoomOut, RotateCcw, type LucideIcon } from 'lucide-react'
 import { addPngTextMetadata, compareImageQuality, createImageDifferenceViews, embedLsbMessage, extractLsbPayload, readPngTextMetadata, sha256Hex } from '../lib/crypto-suite'
 import { deleteProtectedImage, decryptEncryptedImage, encryptProtectedImage, fetchProtectedImage, listProtectedImages, storeEncryptedImage, type ProtectedImageAsset } from '../lib/secure-media'
@@ -375,8 +375,8 @@ export function ImageDifferenceViewer({ originalBlob, resultBlob }: { originalBl
     viewportRef.current?.scrollTo({ left: 0, top: 0, behavior: 'smooth' })
   }
 
-  const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || event.button !== 0) return
+  const startPan = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (zoom <= 1 || event.pointerType !== 'mouse' || event.button !== 0) return
     const viewport = event.currentTarget
     dragRef.current = {
       pointerId: event.pointerId,
@@ -389,14 +389,14 @@ export function ImageDifferenceViewer({ originalBlob, resultBlob }: { originalBl
     setIsPanning(true)
   }
 
-  const movePan = (event: React.PointerEvent<HTMLDivElement>) => {
+  const movePan = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
     if (!drag || drag.pointerId !== event.pointerId) return
     event.currentTarget.scrollLeft = drag.scrollLeft - (event.clientX - drag.startX)
     event.currentTarget.scrollTop = drag.scrollTop - (event.clientY - drag.startY)
   }
 
-  const endPan = (event: React.PointerEvent<HTMLDivElement>) => {
+  const endPan = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (dragRef.current?.pointerId !== event.pointerId) return
     dragRef.current = null
     setIsPanning(false)
@@ -458,7 +458,7 @@ export function ImageDifferenceViewer({ originalBlob, resultBlob }: { originalBl
           </div>
           <div
             ref={viewportRef}
-            className={`crypto-difference-image-wrap${isPanning ? ' is-panning' : ''}`}
+            className={`crypto-difference-image-wrap${zoom > 1 ? ' is-zoomed' : ''}${isPanning ? ' is-panning' : ''}`}
             onPointerDown={startPan}
             onPointerMove={movePan}
             onPointerUp={endPan}
