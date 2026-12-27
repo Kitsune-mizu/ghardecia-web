@@ -10376,3 +10376,293 @@ button:focus-visible {
   background: transparent !important;
 }
 /* === END ADMIN PRODUCT EDITOR SCROLLBAR & SEARCH INPUT FIX V1 === */
+
+
+/* === ADMIN WORKSPACE & CRYPTO INFO PALETTE REFINEMENT V1 === */
+/* Warm palette: workspace status, local-storage notice, info cards and admin identity. */
+.admin-topbar-state {
+  border-color: #e5d9c8;
+  background: #f6f0e7;
+  color: #735a3f;
+}
+
+.admin-topbar-state > span {
+  background: #7d986f;
+  box-shadow: 0 0 0 3px rgba(125, 152, 111, 0.14);
+}
+
+.crypto-pane .crypto-persistence-note {
+  border-color: #e5dac8;
+  background: #f7f2e9;
+  color: #786247;
+}
+
+.crypto-pane .crypto-persistence-note > svg {
+  width: 32px;
+  height: 32px;
+  box-sizing: content-box;
+  padding: 7px;
+  border: 1px solid #eadcc7;
+  border-radius: 50%;
+  background: #efe5d5;
+  color: #8a6a45;
+}
+
+.crypto-pane .crypto-persistence-note p {
+  color: #776b5b;
+}
+
+.crypto-pane .crypto-persistence-note strong {
+  color: #654a30;
+}
+
+.crypto-pane .crypto-algo-pill {
+  border-color: #e5d8c5;
+  background: #f3ecdf;
+  color: #785b3c;
+}
+
+.crypto-pane .crypto-intro,
+.crypto-pane .crypto-warning,
+.crypto-pane .crypto-local-notice,
+.crypto-pane .crypto-inspect-status,
+.crypto-pane .crypto-upload-panel {
+  border-color: #e6dccb;
+  background: #f7f2e9;
+  color: #76664f;
+}
+
+.crypto-pane .crypto-intro-icon {
+  border: 1px solid #e4d7c2;
+  background: #eee4d3;
+  color: #856643;
+}
+
+.crypto-pane .crypto-intro strong,
+.crypto-pane .crypto-warning strong,
+.crypto-pane .crypto-local-notice strong,
+.crypto-pane .crypto-inspect-status strong,
+.crypto-pane .crypto-upload-panel strong {
+  color: #654d34;
+}
+
+.crypto-pane .crypto-intro p,
+.crypto-pane .crypto-warning p,
+.crypto-pane .crypto-local-notice p,
+.crypto-pane .crypto-inspect-status small,
+.crypto-pane .crypto-upload-panel small {
+  color: #817460;
+}
+
+.crypto-pane .crypto-info-grid > div,
+.crypto-pane .crypto-steg-metrics > div {
+  border-color: #e8dece;
+  background: #fcf8f1;
+}
+
+.crypto-pane .crypto-info-grid strong {
+  color: #674d34;
+}
+
+.crypto-pane .crypto-info-grid p {
+  color: #7d705f;
+}
+
+.crypto-pane .crypto-steg-metrics span {
+  color: #927858;
+}
+
+.crypto-pane .crypto-steg-metrics strong {
+  color: #5f6e4f;
+}
+
+.crypto-pane .crypto-steg-metrics small {
+  color: #817768;
+}
+
+.crypto-pane .crypto-result-block {
+  border-color: #e6dccb;
+  background: #f7f2e9;
+}
+
+.crypto-pane .crypto-result-block > span {
+  color: #896f4d;
+}
+
+.crypto-pane .crypto-result-block textarea {
+  border-color: #e6dccb;
+  background: #fffdf8;
+}
+
+.crypto-pane .crypto-workflow {
+  border-color: #e7ddce;
+  background: #fcf8f1;
+}
+
+.crypto-pane .crypto-tool-icon {
+  border: 1px solid #e5d8c5;
+  background: #f1e8da;
+  color: #896b47;
+}
+
+.admin-side-avatar {
+  border: 1px solid #e0d3c0;
+  background: #eee5d6;
+  color: #76583a;
+}
+
+.admin-side-bottom strong {
+  color: #5e4935;
+}
+
+.admin-side-bottom small {
+  color: #927f6d;
+}
+
+.admin-topbar-user .avatar {
+  border: 1px solid #e1d3be;
+  background: #eee4d3;
+  color: #76583a;
+}
+
+/* Green palette: the same hierarchy translated to soft sage and leaf green. */
+:root[data-ghardecia-theme="green"] .admin-topbar-state {
+  border-color: #cce4d1;
+  background: #e8f5eb;
+  color: #356b3e;
+}
+
+:root[data-ghardecia-theme="green"] .admin-topbar-state > span {
+  background: #4f9c5c;
+  box-shadow: 0 0 0 3px rgba(79, 156, 92, 0.14);
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-persistence-note {
+  border-color: #cfe7d4;
+  background: #eef8f0;
+  color: #527858;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-persistence-note > svg {
+  border-color: #cce5d1;
+  background: #dcefe0;
+  color: #43834d;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-persistence-note p {
+  color: #5f7f65;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-persistence-note strong {
+  color: #2f6638;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-algo-pill {
+  border-color: #cce4d1;
+  background: #e7f4e9;
+  color: #35663d;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-intro,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-warning,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-local-notice,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-inspect-status,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-upload-panel {
+  border-color: #d0e7d5;
+  background: #eef8f0;
+  color: #527858;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-intro-icon {
+  border-color: #cbe5d0;
+  background: #dcefe0;
+  color: #44854e;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-intro strong,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-warning strong,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-local-notice strong,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-inspect-status strong,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-upload-panel strong {
+  color: #315f39;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-intro p,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-warning p,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-local-notice p,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-inspect-status small,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-upload-panel small {
+  color: #628169;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-info-grid > div,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-steg-metrics > div {
+  border-color: #d3e9d7;
+  background: #f6fcf7;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-info-grid strong {
+  color: #355f3b;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-info-grid p {
+  color: #66836c;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-steg-metrics span {
+  color: #628e6a;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-steg-metrics strong {
+  color: #35643c;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-steg-metrics small {
+  color: #68856e;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-result-block {
+  border-color: #d0e7d5;
+  background: #edf7ef;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-result-block > span {
+  color: #56845d;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-result-block textarea {
+  border-color: #d3e9d7;
+  background: #f9fffb;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-workflow {
+  border-color: #d3e9d7;
+  background: #f6fcf7;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-tool-icon {
+  border-color: #cce4d1;
+  background: #e1f1e4;
+  color: #43844d;
+}
+
+:root[data-ghardecia-theme="green"] .admin-side-avatar {
+  border-color: #c7e2cc;
+  background: #dcefe0;
+  color: #3e7a47;
+}
+
+:root[data-ghardecia-theme="green"] .admin-side-bottom strong {
+  color: #355d3b;
+}
+
+:root[data-ghardecia-theme="green"] .admin-side-bottom small {
+  color: #719279;
+}
+
+:root[data-ghardecia-theme="green"] .admin-topbar-user .avatar {
+  border-color: #c7e2cc;
+  background: #dcefe0;
+  color: #3e7a47;
+}
+/* === END ADMIN WORKSPACE & CRYPTO INFO PALETTE REFINEMENT V1 === */
