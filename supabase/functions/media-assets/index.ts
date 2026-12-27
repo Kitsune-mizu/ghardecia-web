@@ -11,6 +11,13 @@ const decoder = new TextDecoder()
 const MAGIC = new Uint8Array([71, 72, 65, 49]) // GHA1
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024
 
+// Only these explicitly selected marketing images may be served publicly.
+// All other unlinked protected assets remain admin-only.
+const PUBLIC_MARKETING_ASSET_IDS = new Set([
+  '19777b64-8a59-4101-8997-1b1eb59be950',
+  'b3e40ce6-b6be-412c-b9af-5166e6fef4d7',
+])
+
 class HttpError extends Error {
   status: number
   constructor(status: number, message: string) {
@@ -313,23 +320,25 @@ async function handleImageRequest(request: Request): Promise<Response> {
   ])
   if (productResult.error) throw new HttpError(500, 'Gagal memeriksa akses foto.')
   const product = productResult.data
+  const isPublicMarketingAsset = PUBLIC_MARKETING_ASSET_IDS.has(asset.id)
+  const isPublicAsset = Boolean(product) || isPublicMarketingAsset
 
   let adminAllowed = false
-  if (!product && request.headers.has('Authorization')) {
+  if (!isPublicAsset && request.headers.has('Authorization')) {
     try { await requireAdmin(request); adminAllowed = true } catch { adminAllowed = false }
   }
-  if (!product && !adminAllowed) throw new HttpError(404, 'Foto belum dipublikasikan atau tidak tersedia.')
+  if (!isPublicAsset && !adminAllowed) throw new HttpError(404, 'Foto belum dipublikasikan atau tidak tersedia.')
 
   const etag = `"${asset.id}"`
   const cacheHeaders = {
     ...corsHeaders,
     ETag: etag,
     Vary: 'Authorization',
-    'Cache-Control': product ? 'public, max-age=300' : 'private, no-store',
+    'Cache-Control': isPublicAsset ? 'public, max-age=300' : 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
   }
   const suppliedEtags = request.headers.get('If-None-Match')?.split(',').map((value) => value.trim()) ?? []
-  if (product && suppliedEtags.includes(etag)) {
+  if (isPublicAsset && suppliedEtags.includes(etag)) {
     return new Response(null, { status: 304, headers: cacheHeaders })
   }
 

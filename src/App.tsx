@@ -6,6 +6,7 @@ import { useLenis } from 'lenis/react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, CakeSlice, CheckCircle2, CircleHelp, Clock3, Heart, Instagram, LoaderCircle, LogOut, Menu, Search, ShoppingBag, ArrowUp, Sparkles, Star, Truck, UserRound, X, Wheat } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { shortOrderId } from './lib/format'
+import { productImageSource } from './lib/secure-media'
 import { type CartLine, type Product, type Profile } from './types'
 import { AdminTopbar, ConfirmDialog, ValueItem, ProductCard } from './features/shared'
 import { LoginPage } from './features/auth'
@@ -557,7 +558,7 @@ function App() {
                 <div className="hero-trust"><div className="trust-avatars"><span>G</span><span>B</span><span>♡</span></div><div><strong>Small batch, big love</strong><small>Dibuat segar untuk setiap momen</small></div></div>
               </div>
               <div className="hero-visual">
-                <div className="hero-image-wrap"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1200&q=90" alt="Aneka roti segar dari oven" /></div>
+                <div className="hero-image-wrap"><img src={productImageSource("ghardecia-asset:19777b64-8a59-4101-8997-1b1eb59be950")} alt="Aneka roti lembut Ghardecia dengan topping pilihan" loading="eager" decoding="async" fetchPriority="high" /></div>
                 <div className="hero-sticker"><span>BAKED</span><strong>with</strong><span>♡ LOVE ♡</span></div>
                 <div className="hero-float-card"><span className="float-card-icon"><Star size={14} fill="currentColor" /></span><div><strong>Freshly made</strong><small>Setiap hari untukmu</small></div></div>
                 <span className="hero-spark hero-spark-one">✳</span><span className="hero-spark hero-spark-two">✳</span>
@@ -606,7 +607,7 @@ function App() {
             </section>
 
             <section className="story-section reveal" id="story">
-              <div className="story-image"><img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1100&q=85" alt="Sajian Ghardecia yang baru dipanggang" /><span className="story-image-tag">A LITTLE HAPPINESS</span></div>
+              <div className="story-image"><img src={productImageSource("ghardecia-asset:b3e40ce6-b6be-412c-b9af-5166e6fef4d7")} alt="Roti lembut Ghardecia dengan taburan keju melimpah" loading="lazy" decoding="async" /><span className="story-image-tag">A LITTLE HAPPINESS</span></div>
               <div className="story-copy"><div className="eyebrow"><span /> OUR LITTLE STORY</div><h2>Roti lembut dan donat,<br /><em>penuh topping favorit.</em></h2><p>Dari roti empuk bertabur keju hingga donat dengan pilihan meses, cokelat, kacang, dan gula salju, dilengkapi pilihan krim matcha dan kopi. Setiap sajian dibuat dengan tekstur lembut dan topping melimpah agar setiap gigitan terasa istimewa.</p><div className="signature">Made with love <span>♡</span></div><button className="text-link" onClick={() => navigateToSection('catalog')}>Temukan menu kami <ArrowUpRight size={15} /></button></div>
             </section>
 
