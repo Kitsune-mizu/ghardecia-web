@@ -6227,3 +6227,25 @@ button:focus-visible {
   }
 }
 /* === END GHARDECIA ADMIN WORKSPACE SCROLL — CLEAN LAYOUT V3 === */
+
+
+/* === GHARDECIA THEMED CONFIRMATION DIALOG V1 START === */
+.confirm-dialog-backdrop { position: fixed; z-index: 180; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(43, 34, 26, .48); backdrop-filter: blur(5px); animation: fade-in .18s ease both; }
+.confirm-dialog { width: min(420px, 100%); padding: 27px 28px 23px; border: 1px solid #e9dfd2; border-radius: 9px; background: #fffdf9; box-shadow: 0 24px 70px rgba(40, 28, 18, .2); animation: rise-in .22s ease both; }
+.confirm-dialog-icon { width: 45px; height: 45px; display: grid; place-items: center; margin-bottom: 17px; border: 1px solid #e8dfd2; border-radius: 50%; background: #f5efe6; color: #8b6a4c; }
+.confirm-dialog-icon.danger { border-color: #ead5cd; background: #fbefeb; color: #a86150; }
+.confirm-dialog > .eyebrow-mini { display: block; margin-bottom: 6px; color: #a17d5f; }
+.confirm-dialog h2 { margin: 0; color: #3e3025; font-family: var(--serif); font-size: 25px; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; }
+.confirm-dialog p { margin: 10px 0 0; color: #8c7d6e; font-size: 11px; line-height: 1.75; overflow-wrap: anywhere; }
+.confirm-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 9px; margin-top: 23px; padding-top: 15px; border-top: 1px solid #eee6dc; }
+.confirm-dialog-cancel, .confirm-dialog-confirm { min-height: 39px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 15px; border: 1px solid #e1d6c8; border-radius: 5px; font-size: 10px; font-weight: 700; }
+.confirm-dialog-cancel { background: #fffdf9; color: #775f49; }
+.confirm-dialog-cancel:hover:not(:disabled) { border-color: #c8b29b; background: #f7f1e8; }
+.confirm-dialog-confirm { border-color: #79553d; background: #875b42; color: #fffaf4; }
+.confirm-dialog-confirm:hover:not(:disabled) { border-color: #65432f; background: #65432f; }
+.confirm-dialog-confirm.danger { border-color: #a86150; background: #a86150; color: #fffaf7; }
+.confirm-dialog-confirm.danger:hover:not(:disabled) { border-color: #894a3d; background: #894a3d; }
+.confirm-dialog-cancel:focus-visible, .confirm-dialog-confirm:focus-visible { outline: 2px solid rgba(135, 91, 66, .42); outline-offset: 3px; }
+.confirm-dialog-cancel:disabled, .confirm-dialog-confirm:disabled { cursor: wait; opacity: .65; }
+@media (max-width: 480px) { .confirm-dialog { padding: 23px 20px 19px; } .confirm-dialog-actions > button { flex: 1 1 0%; } }
+/* === GHARDECIA THEMED CONFIRMATION DIALOG V1 END === */

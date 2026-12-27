@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { fetchProtectedImage, listProtectedImages, type ProtectedImageAsset } from '../lib/secure-media'
 import { formatDate, formatRupiah, shortOrderId } from '../lib/format'
 import { type Order, type OrderStatus, type Product } from '../types'
-import { ProductImage, RefreshButton, usePresence, useScrollLock } from './shared'
+import { ConfirmDialog, ProductImage, RefreshButton, usePresence, useScrollLock } from './shared'
 import { StatusBadge, OrderStatusDropdown, OrderDetailModal } from './orders'
 import { CryptoLab } from './crypto'
 import { slugify } from '../lib/slugify'
@@ -43,6 +43,8 @@ export function AdminPage({ products, reloadProducts, notify }: { products: Prod
   const [verifyBusy, setVerifyBusy] = useState<string | null>(null)
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [statusBusyId, setStatusBusyId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
 
   const loadOrders = useCallback(async () => {
     setOrdersLoading(true)
@@ -82,11 +84,20 @@ export function AdminPage({ products, reloadProducts, notify }: { products: Prod
     setEditing(null); setCreateOpen(false); await reloadProducts()
   }
 
-  const deleteProduct = async (product: Product) => {
-    if (!window.confirm(`Hapus produk “${product.name}”?`)) return
-    const { error } = await supabase.from('products').delete().eq('id', product.id)
-    if (error) notify(error.message, 'error')
-    else { notify('Produk berhasil dihapus.'); await reloadProducts() }
+  const confirmDeleteProduct = async () => {
+    if (!deleteTarget || deleteBusy) return
+    setDeleteBusy(true)
+    try {
+      const { error } = await supabase.from('products').delete().eq('id', deleteTarget.id)
+      if (error) { notify(error.message, 'error'); return }
+      setDeleteTarget(null)
+      notify('Produk berhasil dihapus.')
+      await reloadProducts()
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : 'Gagal menghapus produk.', 'error')
+    } finally {
+      setDeleteBusy(false)
+    }
   }
 
   const updateStatus = async (orderId: string, status: OrderStatus) => {
@@ -117,7 +128,7 @@ export function AdminPage({ products, reloadProducts, notify }: { products: Prod
 
   return <section className="admin-section section-wrap"><div className="admin-layout"><aside className="admin-sidebar" data-lenis-prevent><div className="admin-side-label">WORKSPACE</div>{navItems.map(({ key, label, icon: Icon }) => <button key={key} className={tab === key ? 'admin-nav active' : 'admin-nav'} onClick={() => setTab(key)}><Icon size={17} />{label}{key === 'orders' && activeOrders > 0 && <span className="admin-nav-count">{activeOrders}</span>}</button>)}<div className="admin-side-bottom"><div className="admin-side-avatar"><ShieldCheck size={17} /></div><div><strong>Ghardecia Admin</strong><small>Administrator</small></div></div></aside><div className="admin-content" data-lenis-prevent>
     {tab === 'overview' && <div className="admin-pane"><div className="admin-pane-title"><div><span className="eyebrow-mini">GOOD DAY, ADMIN</span><h2>Store overview</h2><p>Ringkasan performa toko saat ini.</p></div><RefreshButton onClick={() => { void reloadProducts(); void loadOrders() }} loading={ordersLoading} label="Refresh data" /></div><div className="stats-grid"><StatCard icon={ShoppingBag} label="Total pesanan" value={String(orders.length)} note="Semua transaksi" /><StatCard icon={Clock3} label="Perlu diproses" value={String(activeOrders)} note="Pesanan aktif" /><StatCard icon={CakeSlice} label="Produk aktif" value={String(products.filter((product) => product.is_available).length)} note="Di katalog" /><StatCard icon={Banknote} label="Total nilai pesanan" value={formatRupiah(totalRevenue)} note="Tidak termasuk pembatalan" /></div><div className="admin-lower-grid"><div className="admin-panel-card"><div className="panel-card-head"><div><h3>Pesanan terbaru</h3><p>Aktivitas transaksi terakhir</p></div><button className="text-link small" onClick={() => setTab('orders')}>Lihat semua <ArrowRight size={14} /></button></div>{orders.slice(0, 5).map((order) => <div className="mini-order-row" key={order.id}><div className="mini-order-icon"><ShoppingBag size={16} /></div><div className="mini-order-info"><strong>{shortOrderId(order.id)}</strong><small>{order.customer_name} · {formatDate(order.created_at)}</small></div><div className="mini-order-right"><strong>{formatRupiah(order.total)}</strong><StatusBadge status={order.status} /></div></div>)}{!orders.length && <div className="compact-empty">Belum ada pesanan masuk.</div>}</div><div className="admin-panel-card admin-shortcut-card"><div className="panel-card-head"><div><h3>Quick actions</h3><p>Akses cepat untuk operasional</p></div><Sparkles size={18} /></div><button onClick={() => { setEditing(null); setCreateOpen(true) }}><span><Plus size={16} /></span><div><strong>Tambah produk</strong><small>Masukkan menu baru ke katalog</small></div><ChevronRight size={17} /></button><button onClick={() => setTab('orders')}><span><Package size={16} /></span><div><strong>Kelola pesanan</strong><small>Perbarui status pesanan pelanggan</small></div><ChevronRight size={17} /></button><button onClick={() => setTab('crypto')}><span><ShieldCheck size={16} /></span><div><strong>Jalankan Crypto Lab</strong><small>Lindungi foto dengan AES dan steganografi</small></div><ChevronRight size={17} /></button></div></div></div>}
-    {tab === 'products' && <div className="admin-pane"><div className="admin-pane-title"><div><span className="eyebrow-mini">YOUR PRODUCT COLLECTION</span><h2>Kelola produk</h2><p>Atur menu, harga, stok, dan visibilitas produk.</p></div><button className="button-primary" onClick={() => { setEditing(null); setCreateOpen(true) }}><Plus size={16} /> Tambah produk</button></div><div className="admin-product-list">{products.map((product) => <div className="admin-product-row" key={product.id}><ProductImage value={product.image_url} alt={product.name} /><div className="admin-product-info"><strong>{product.name}</strong><small>{product.category} · {formatRupiah(product.price)}</small><span className={product.is_available ? 'availability available' : 'availability'}>{product.is_available ? '● Tampil di katalog' : '● Disembunyikan'} · Stok {product.stock}</span></div><div className="admin-product-actions"><button className="button-outline compact" onClick={() => { setEditing(product); setCreateOpen(true) }}>Edit</button><button className="icon-button danger-icon" onClick={() => void deleteProduct(product)} title="Hapus"><Trash2 size={16} /></button></div></div>)}</div></div>}
+    {tab === 'products' && <div className="admin-pane"><div className="admin-pane-title"><div><span className="eyebrow-mini">YOUR PRODUCT COLLECTION</span><h2>Kelola produk</h2><p>Atur menu, harga, stok, dan visibilitas produk.</p></div><button className="button-primary" onClick={() => { setEditing(null); setCreateOpen(true) }}><Plus size={16} /> Tambah produk</button></div><div className="admin-product-list">{products.map((product) => <div className="admin-product-row" key={product.id}><ProductImage value={product.image_url} alt={product.name} /><div className="admin-product-info"><strong>{product.name}</strong><small>{product.category} · {formatRupiah(product.price)}</small><span className={product.is_available ? 'availability available' : 'availability'}>{product.is_available ? '● Tampil di katalog' : '● Disembunyikan'} · Stok {product.stock}</span></div><div className="admin-product-actions"><button className="button-outline compact" onClick={() => { setEditing(product); setCreateOpen(true) }}>Edit</button><button className="icon-button danger-icon" onClick={() => setDeleteTarget(product)} title="Hapus"><Trash2 size={16} /></button></div></div>)}</div></div>}
     {tab === 'orders' && <div className="admin-pane"><div className="admin-pane-title"><div><span className="eyebrow-mini">ORDER MANAGEMENT</span><h2>Kelola pesanan</h2><p>Konfirmasi pembayaran, ubah status, dan periksa detail pesanan.</p></div><RefreshButton onClick={loadOrders} loading={ordersLoading} label="Refresh" /></div>{ordersLoading ? <div className="page-loading"><LoaderCircle size={20} className="spin" /> Memuat...</div> : <div className="admin-orders-table"><div className="table-header"><span>ORDER / CUSTOMER</span><span>DATE</span><span>TOTAL</span><span>STATUS</span><span>ACTION</span></div>{orders.map((order) => {
       const verifyState = verified[order.id]
       const verifyClass = verifyState === true ? 'is-valid' : verifyState === false ? 'is-invalid' : ''
@@ -125,7 +136,7 @@ export function AdminPage({ products, reloadProducts, notify }: { products: Prod
       return <div className="table-row" key={order.id}><div className="table-order-cell"><button type="button" className="table-order-id-btn" onClick={() => setSelectedOrder(order)} title="Lihat detail pesanan">{shortOrderId(order.id)}</button><small className="table-customer-meta"><strong>{order.customer_name}</strong> {'\u00b7'} {order.phone}</small>{itemsSummary && <small className="table-items-preview">{itemsSummary}</small>}<small className="table-payment-note">{order.payment_method === 'cod' ? 'COD' : 'Transfer bank'}{order.notes.trim() ? ` ${'\u00b7'} Ada catatan` : ''}</small></div><span className="table-date">{formatDate(order.created_at)}</span><strong className="table-total">{formatRupiah(order.total)}</strong><div className="table-status"><OrderStatusDropdown value={order.status} busy={statusBusyId === order.id} ariaLabel={`Ubah status pesanan ${shortOrderId(order.id)}`} onChange={(nextStatus) => void updateStatus(order.id, nextStatus)} /></div><div className="table-order-actions"><button type="button" className="order-action-btn" onClick={() => setSelectedOrder(order)}><Eye size={13} /><span>Detail</span></button><button type="button" className={`verify-mini ${verifyClass}`} onClick={() => void verifyOrder(order.id)} disabled={verifyBusy === order.id}>{verifyBusy === order.id ? <LoaderCircle size={13} className="spin" /> : verifyState === true ? <CheckCircle2 size={13} /> : <FileCheck2 size={13} />}<small>{verifyState === true ? 'Valid' : verifyState === false ? 'Tidak cocok' : 'Verify hash'}</small></button></div></div>
     })}{!orders.length && <div className="compact-empty">Belum ada pesanan untuk ditampilkan.</div>}</div>}</div>}
     {tab === 'crypto' && <CryptoLab />}
-    </div></div>{createOpen && <ProductModal product={editing} saving={saving} onClose={() => { setCreateOpen(false); setEditing(null) }} onSave={saveProduct} />}{activeOrder && <OrderDetailModal order={activeOrder} statusBusy={statusBusyId === activeOrder.id} verifyBusy={verifyBusy === activeOrder.id} verifyResult={verified[activeOrder.id]} onStatusChange={(status) => void updateStatus(activeOrder.id, status)} onVerify={() => void verifyOrder(activeOrder.id)} onClose={() => setSelectedOrder(null)} notify={notify} />}</section>
+    </div></div>{createOpen && <ProductModal product={editing} saving={saving} onClose={() => { setCreateOpen(false); setEditing(null) }} onSave={saveProduct} />}{activeOrder && <OrderDetailModal order={activeOrder} statusBusy={statusBusyId === activeOrder.id} verifyBusy={verifyBusy === activeOrder.id} verifyResult={verified[activeOrder.id]} onStatusChange={(status) => void updateStatus(activeOrder.id, status)} onVerify={() => void verifyOrder(activeOrder.id)} onClose={() => setSelectedOrder(null)} notify={notify} />}<ConfirmDialog open={Boolean(deleteTarget)} title="Hapus produk?" description={deleteTarget ? 'Produk “' + deleteTarget.name + '” akan dihapus dari katalog. Tindakan ini tidak dapat dibatalkan.' : ''} confirmLabel="Ya, hapus produk" busyLabel="Menghapus produk..." busy={deleteBusy} variant="danger" icon={Trash2} onConfirm={confirmDeleteProduct} onCancel={() => { if (!deleteBusy) setDeleteTarget(null) }} /></section>
 }
 
 export function StatCard({ icon: Icon, label, value, note }: { icon: LucideIcon; label: string; value: string; note: string }) {

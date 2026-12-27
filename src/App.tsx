@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, CakeSlice, CheckCircle2, CircleHel
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { shortOrderId } from './lib/format'
 import { type CartLine, type Product, type Profile } from './types'
-import { AdminTopbar, ValueItem, ProductCard } from './features/shared'
+import { AdminTopbar, ConfirmDialog, ValueItem, ProductCard } from './features/shared'
 import { LoginPage } from './features/auth'
 import { CartDrawer, CheckoutModal } from './features/cart'
 import { OrdersPage } from './features/orders'
@@ -139,6 +139,8 @@ function App() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('Semua')
   const [pending, setPending] = useState(false)
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
+  const [logoutPending, setLogoutPending] = useState(false)
 
   const notify = useCallback((message: string, tone: NonNullable<ToastState>['tone'] = 'success') => {
     setToast({ message, tone })
@@ -233,6 +235,19 @@ function App() {
     setPage('shop')
     setCart([])
     notify('Berhasil keluar dari akun.', 'info')
+  }
+
+  const requestSignOut = () => setLogoutConfirmOpen(true)
+
+  const confirmSignOut = async () => {
+    if (logoutPending) return
+    setLogoutPending(true)
+    try {
+      await handleSignOut()
+      setLogoutConfirmOpen(false)
+    } finally {
+      setLogoutPending(false)
+    }
   }
 
   const goToLogin = () => { setMobileMenuOpen(false); setPage('login') }
@@ -481,7 +496,7 @@ function App() {
       {isAdminShell ? (
         <AdminTopbar
           profile={profile}
-          onSignOut={handleSignOut}
+          onSignOut={requestSignOut}
           onStorefront={() => setPage('admin-products')}
           onAdmin={() => setPage('admin')}
           isPreview={isAdminPreview}
@@ -500,7 +515,7 @@ function App() {
             {session && !isAdmin && <button className={page === 'orders' ? 'nav-link active' : 'nav-link'} onClick={() => { setPage('orders'); setMobileMenuOpen(false) }}>Pesanan Saya</button>}
             {profile?.role === 'admin' && <button className={page === 'admin' ? 'nav-link active' : 'nav-link'} onClick={() => { setPage('admin'); setMobileMenuOpen(false) }}>Admin</button>}
             {session ? (
-              <button className="nav-link mobile-only-action" onClick={() => { setMobileMenuOpen(false); void handleSignOut() }}><LogOut size={15} /> Keluar</button>
+              <button className="nav-link mobile-only-action" onClick={() => { setMobileMenuOpen(false); requestSignOut() }}><LogOut size={15} /> Keluar</button>
             ) : (
               <button className="nav-link mobile-only-action" onClick={goToLogin}><UserRound size={15} /> Masuk</button>
             )}
@@ -514,7 +529,7 @@ function App() {
                 <button className="account-pill" onClick={() => profile?.role === 'admin' ? setPage('admin') : setPage('orders')}>
                   <span className="avatar"><UserRound size={14} /></span><span className="account-name">{profile?.full_name?.split(' ')[0] ?? 'Akun'}</span>
                 </button>
-                <button className="icon-button signout-button" title="Keluar" aria-label="Keluar" onClick={handleSignOut}><LogOut size={16} /></button>
+                <button className="icon-button signout-button" title="Keluar" aria-label="Keluar" onClick={requestSignOut}><LogOut size={16} /></button>
               </div>
             ) : <button className="login-button" onClick={goToLogin}><UserRound size={15} /> Masuk</button>}
             <button className="mobile-menu-button" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'} aria-expanded={mobileMenuOpen}>{mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}</button>
@@ -677,6 +692,7 @@ function App() {
       )}
       {!hideSiteChrome && cartOpen && <CartDrawer cart={cart} onClose={() => setCartOpen(false)} onChange={updateCartQuantity} onCheckout={() => { setCartOpen(false); setCheckoutOpen(true) }} onExplore={() => { setCartOpen(false); navigateToSection('catalog') }} />}
       {!hideSiteChrome && checkoutOpen && <CheckoutModal cart={cart} subtotal={cartSubtotal} fee={cartSubtotal >= 150000 ? 0 : deliveryFee} pending={pending} onClose={() => setCheckoutOpen(false)} onSubmit={placeOrder} />}
+      <ConfirmDialog open={logoutConfirmOpen} title="Keluar dari akun?" description="Kamu akan keluar dari sesi Ghardecia pada perangkat ini. Lanjutkan?" confirmLabel="Ya, keluar" busyLabel="Sedang keluar..." busy={logoutPending} variant="neutral" icon={LogOut} onConfirm={confirmSignOut} onCancel={() => { if (!logoutPending) setLogoutConfirmOpen(false) }} />
       {toast && <div className={`toast toast-${toast.tone}`}><span className="toast-icon">{toast.tone === 'success' ? <CheckCircle2 size={17} /> : toast.tone === 'error' ? <CircleHelp size={17} /> : <Sparkles size={17} />}</span>{toast.message}<button onClick={() => setToast(null)} aria-label="Tutup"><X size={15} /></button></div>}
       {!authReady && <div className="boot-overlay"><div className="boot-mark"><Wheat size={26} /></div><span>ghardecia</span><LoaderCircle size={19} className="spin" /></div>}
     </div>

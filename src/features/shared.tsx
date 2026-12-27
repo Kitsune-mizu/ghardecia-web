@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLenis } from 'lenis/react'
-import { ArrowUpRight, LogOut, ShieldCheck, RefreshCw, Sparkles, Store, UserRound, Wheat, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, LoaderCircle, LogOut, ShieldCheck, RefreshCw, Sparkles, Store, UserRound, Wheat, type LucideIcon } from 'lucide-react'
 import { productImageSource } from '../lib/secure-media'
 import { formatRupiah } from '../lib/format'
 import { type Product, type Profile } from '../types'
 
 export function AdminTopbar({ profile, onSignOut, onStorefront, onAdmin, isPreview }: {
   profile: Profile | null
-  onSignOut: () => Promise<void>
+  onSignOut: () => void
   onStorefront: () => void
   onAdmin: () => void
   isPreview: boolean
@@ -217,3 +217,51 @@ export function RefreshButton({
   )
 }
 
+
+
+type ConfirmDialogProps = {
+  open: boolean
+  title: string
+  description: string
+  confirmLabel: string
+  busyLabel?: string
+  busy?: boolean
+  variant?: 'danger' | 'neutral'
+  icon?: LucideIcon
+  onConfirm: () => void | Promise<void>
+  onCancel: () => void
+}
+
+export function ConfirmDialog({
+  open, title, description, confirmLabel, busyLabel = 'Memproses...',
+  busy = false, variant = 'neutral', icon: Icon = AlertTriangle, onConfirm, onCancel,
+}: ConfirmDialogProps) {
+  useEffect(() => {
+    if (!open) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !busy) { event.preventDefault(); onCancel() }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [open, busy, onCancel])
+
+  if (!open) return null
+
+  return (
+    <div className="confirm-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onCancel() }}>
+      <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-description">
+        <span className={'confirm-dialog-icon ' + variant}><Icon size={21} strokeWidth={1.8} /></span>
+        <span className="eyebrow-mini">GHARDECIA · KONFIRMASI</span>
+        <h2 id="confirm-dialog-title">{title}</h2>
+        <p id="confirm-dialog-description">{description}</p>
+        <div className="confirm-dialog-actions">
+          <button type="button" className="confirm-dialog-cancel" onClick={onCancel} disabled={busy}>Batal</button>
+          <button type="button" className={'confirm-dialog-confirm ' + variant} onClick={() => void onConfirm()} disabled={busy}>
+            {busy ? <LoaderCircle size={15} className="spin" /> : <Icon size={15} />}
+            <span>{busy ? busyLabel : confirmLabel}</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
