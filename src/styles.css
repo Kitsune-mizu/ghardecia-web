@@ -10025,3 +10025,30 @@ button:focus-visible {
 
 
 
+
+
+/* === HOME CATALOG SEARCH INPUT BORDER FIX V1 === */
+/* The search container owns the border/focus ring; the text input stays borderless in both themes. */
+#catalog .catalog-search input,
+#catalog .catalog-search input:hover,
+#catalog .catalog-search input:focus,
+#catalog .catalog-search input:focus-visible,
+#catalog .catalog-search input:active {
+  min-width: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* Keep a single visible focus treatment on the outside search field. */
+#catalog .catalog-search:focus-within {
+  outline: none;
+}
+
+#catalog .catalog-search:focus-within input {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+/* === END HOME CATALOG SEARCH INPUT BORDER FIX V1 === */
