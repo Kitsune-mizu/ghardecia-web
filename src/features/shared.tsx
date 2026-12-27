@@ -1,0 +1,219 @@
+import { useEffect, useRef, useState } from 'react'
+import { useLenis } from 'lenis/react'
+import { ArrowUpRight, LogOut, ShieldCheck, RefreshCw, Sparkles, Store, UserRound, Wheat, type LucideIcon } from 'lucide-react'
+import { productImageSource } from '../lib/secure-media'
+import { formatRupiah } from '../lib/format'
+import { type Product, type Profile } from '../types'
+
+export function AdminTopbar({ profile, onSignOut, onStorefront, onAdmin, isPreview }: {
+  profile: Profile | null
+  onSignOut: () => Promise<void>
+  onStorefront: () => void
+  onAdmin: () => void
+  isPreview: boolean
+}) {
+  return (
+    <header className="admin-topbar">
+      <div className="admin-topbar-inner">
+        <button type="button" className="admin-topbar-brand admin-topbar-brand-btn" onClick={onAdmin} aria-label="Kembali ke dashboard admin">
+          <span className="brand-mark"><Wheat size={22} strokeWidth={1.6} /></span>
+          <span className="brand-word"><strong>ghardecia</strong><small>BAKERY & PASTRY</small></span>
+          <span className="admin-brand-divider" />
+          <span className="admin-brand-context"><strong>ADMIN CONSOLE</strong><small>{isPreview ? 'Tinjau produk' : 'Store operations'}</small></span>
+        </button>
+        <div className="admin-topbar-actions">
+          <span className="admin-topbar-state"><span /> {isPreview ? 'Mode tinjau produk' : 'Workspace aktif'}</span>
+          <div className="admin-topbar-user">
+            <span className="avatar"><UserRound size={15} /></span>
+            <span><strong>{profile?.full_name ?? 'Administrator'}</strong><small>Administrator</small></span>
+          </div>
+          {isPreview ? (
+            <button type="button" className="admin-topbar-store" onClick={onAdmin} title="Kembali ke admin" aria-label="Kembali ke admin"><ShieldCheck size={15} /> Kembali ke admin</button>
+          ) : (
+            <button type="button" className="admin-topbar-store" onClick={onStorefront} title="Lihat toko" aria-label="Lihat toko"><Store size={15} /> Lihat toko</button>
+          )}
+          <button type="button" className="admin-topbar-logout" onClick={() => void onSignOut()} title="Keluar" aria-label="Keluar"><LogOut size={15} /> Keluar</button>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+export function ValueItem({ icon: Icon, title, description }: { icon: LucideIcon; title: string; description: string }) {
+  return <div className="value-item"><span className="value-icon"><Icon size={19} strokeWidth={1.7} /></span><div><strong>{title}</strong><small>{description}</small></div></div>
+}
+
+export function ProductImage({ value, alt, loading }: { value: string; alt: string; loading?: 'eager' | 'lazy' }) {
+  const source = productImageSource(value)
+  const [failedSource, setFailedSource] = useState<string | null>(null)
+
+  if (failedSource === source) {
+    return (
+      <div className="product-image-fallback" role="img" aria-label={`Foto produk ${alt} tidak tersedia`}>
+        <span className="product-image-fallback-mark"><Wheat size={31} strokeWidth={1.35} /></span>
+        <span className="product-image-fallback-word">ghardecia</span>
+        <span className="product-image-fallback-caption">BAKERY &amp; PASTRY</span>
+      </div>
+    )
+  }
+
+  return (
+    <img
+      src={source}
+      alt={alt}
+      loading={loading ?? 'lazy'}
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailedSource(source)}
+    />
+  )
+}
+
+export function ProductCard({ product, index, onAdd, onInspect }: { product: Product; index: number; onAdd: (product: Product) => void; onInspect: (product: Product) => void }) {
+  return (
+    <article className="product-card" style={{ animationDelay: `${Math.min(index, 7) * 45}ms` }}>
+      <div
+        className="product-image-wrap"
+        role="button"
+        tabIndex={0}
+        aria-label={`Lihat detail ${product.name}`}
+        onClick={() => onInspect(product)}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onInspect(product)
+          }
+        }}
+      >
+        <ProductImage value={product.image_url} alt={product.name} loading="lazy" />
+        {product.is_featured && <span className="product-tag"><Sparkles size={10} /> FAVORITE</span>}
+        {product.stock < 1 && <span className="sold-overlay">Sold out</span>}
+      </div>
+      <div className="product-content"><div className="product-category">{product.category}</div><div className="product-name-row"><button type="button" className="product-title-button" onClick={() => onInspect(product)}><h3>{product.name}</h3></button><span className="product-price">{formatRupiah(product.price)}</span></div><p>{product.description}</p><div className="product-bottom"><span><span className="stock-dot" /> {product.stock > 0 ? `Ready · ${product.stock} left` : 'Out of stock'}</span><button onClick={() => onAdd(product)} disabled={product.stock < 1}>Add to bag <ArrowUpRight size={13} /></button></div></div>
+    </article>
+  )
+}
+
+
+let activeScrollLocks = 0
+
+export function usePresence(open: boolean, duration = 220) {
+  const [isMounted, setIsMounted] = useState(open)
+  const [isVisible, setIsVisible] = useState(open)
+
+  useEffect(() => {
+    let timeoutId: number | undefined
+    let frameId: number | undefined
+
+    if (open) {
+      setIsMounted(true)
+      frameId = window.requestAnimationFrame(() => setIsVisible(true))
+    } else {
+      setIsVisible(false)
+      timeoutId = window.setTimeout(() => setIsMounted(false), duration)
+    }
+
+    return () => {
+      if (frameId !== undefined) window.cancelAnimationFrame(frameId)
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+    }
+  }, [open, duration])
+
+  return { isMounted, isVisible }
+}
+
+export function useScrollLock(active: boolean) {
+  const lenis = useLenis()
+  useEffect(() => {
+    if (!active) return
+    activeScrollLocks += 1
+    document.documentElement.classList.add('modal-open')
+    lenis?.stop()
+    return () => {
+      activeScrollLocks = Math.max(0, activeScrollLocks - 1)
+      if (activeScrollLocks === 0) {
+        document.documentElement.classList.remove('modal-open')
+        lenis?.start()
+      }
+    }
+  }, [active, lenis])
+}
+
+
+export function RefreshButton({
+  onClick,
+  loading = false,
+  label = 'Refresh',
+  className = 'button-outline',
+  size = 15,
+  disabled = false,
+}: {
+  onClick: () => void | Promise<unknown>
+  loading?: boolean
+  label?: string
+  className?: string
+  size?: number
+  disabled?: boolean
+}) {
+  const [animating, setAnimating] = useState(false)
+  const loadingRef = useRef(loading)
+  const minDoneRef = useRef(true)
+  const timerRef = useRef<number | null>(null)
+  const shouldSpin = loading || animating
+
+  useEffect(() => {
+    loadingRef.current = loading
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      if (!loading) setAnimating(false)
+      return
+    }
+    if (loading) setAnimating(true)
+  }, [loading])
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const handleClick = () => {
+    if (disabled || loading) return
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      minDoneRef.current = false
+      setAnimating(true)
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+      timerRef.current = window.setTimeout(() => {
+        minDoneRef.current = true
+        timerRef.current = null
+      }, 450)
+    }
+    void onClick()
+  }
+
+  const handleIteration = () => {
+    if (!loadingRef.current && minDoneRef.current) {
+      setAnimating(false)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={`${className} refresh-button ${shouldSpin ? 'is-refreshing' : ''}`}
+      onClick={handleClick}
+      disabled={disabled}
+      aria-busy={shouldSpin}
+    >
+      <span className="refresh-icon-wrap" aria-hidden="true">
+        <RefreshCw
+          size={size}
+          className={`refresh-icon ${shouldSpin ? 'refresh-spinning' : ''}`}
+          onAnimationIteration={handleIteration}
+        />
+      </span>
+      <span>{label}</span>
+    </button>
+  )
+}
+
