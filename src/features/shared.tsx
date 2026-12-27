@@ -168,7 +168,7 @@ export function usePresence(open: boolean, duration = 220) {
 
 export function useScrollLock(active: boolean) {
   const lenis = useLenis()
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return
     activeScrollLocks += 1
     document.documentElement.classList.add('modal-open')

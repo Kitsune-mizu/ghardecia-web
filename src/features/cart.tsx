@@ -41,7 +41,7 @@ export function CartDrawer({ cart, onClose, onChange, onCheckout, onExplore }: {
                 </div>
               ))}
             </div>
-            <div className="drawer-summary">
+            <div className="drawer-summary" data-lenis-prevent>
               <div className="shipping-progress-wrap">
                 <p><Truck size={14} /> {remainingForFree > 0 ? <>Belanja {formatRupiah(remainingForFree)} lagi untuk gratis ongkir.</> : <>Selamat, pesananmu mendapat gratis ongkir!</>}</p>
                 <div className="shipping-progress"><span style={{ width: `${freeProgress}%` }} /></div>

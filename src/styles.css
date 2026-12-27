@@ -10776,3 +10776,156 @@ button:focus-visible {
   }
 }
 /* === END GHARDECIA ADMIN GREEN DETAIL POLISH V1 === */
+
+
+/* === GHARDECIA STOREFRONT SCROLL & CART STABILITY V1 === */
+/* Keep the document width stable when Lenis/modal locks hide the page scrollbar. */
+@media (min-width: 761px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+
+.modal-open {
+  scrollbar-gutter: stable;
+}
+
+/* A fixed drawer with explicit flex sizing keeps its own list scrollable,
+   instead of expanding the panel and jolting the page behind it. */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.cart-drawer {
+  width: min(400px, 100%);
+  height: 100vh;
+  height: 100dvh;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100dvh;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.cart-drawer .drawer-head {
+  flex: 0 0 auto;
+}
+
+.cart-drawer .drawer-items {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+
+.cart-drawer .drawer-summary {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: min(48dvh, 380px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-height: 620px) {
+  .cart-drawer .drawer-summary {
+    max-height: 44dvh;
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+}
+
+/* Green theme scrollbars: apply to Firefox as well as WebKit, including inner scroll areas. */
+:root[data-ghardecia-theme="green"],
+:root[data-ghardecia-theme="green"] body,
+:root[data-ghardecia-theme="green"] * {
+  scrollbar-width: thin;
+  scrollbar-color: #9fcba7 #e6f3e9;
+}
+
+:root[data-ghardecia-theme="green"]::-webkit-scrollbar,
+:root[data-ghardecia-theme="green"] body::-webkit-scrollbar,
+:root[data-ghardecia-theme="green"] *::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+:root[data-ghardecia-theme="green"]::-webkit-scrollbar-track,
+:root[data-ghardecia-theme="green"] body::-webkit-scrollbar-track,
+:root[data-ghardecia-theme="green"] *::-webkit-scrollbar-track {
+  border-radius: 12px;
+  background: #e6f3e9;
+}
+
+:root[data-ghardecia-theme="green"]::-webkit-scrollbar-thumb,
+:root[data-ghardecia-theme="green"] body::-webkit-scrollbar-thumb,
+:root[data-ghardecia-theme="green"] *::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  border: 2px solid #e6f3e9;
+  border-radius: 12px;
+  background: #9fcba7;
+  background-clip: padding-box;
+}
+
+:root[data-ghardecia-theme="green"]::-webkit-scrollbar-thumb:hover,
+:root[data-ghardecia-theme="green"] body::-webkit-scrollbar-thumb:hover,
+:root[data-ghardecia-theme="green"] *::-webkit-scrollbar-thumb:hover {
+  background: #62a96c;
+  background-clip: padding-box;
+}
+
+:root[data-ghardecia-theme="green"]::-webkit-scrollbar-corner,
+:root[data-ghardecia-theme="green"] body::-webkit-scrollbar-corner,
+:root[data-ghardecia-theme="green"] *::-webkit-scrollbar-corner {
+  background: #e6f3e9;
+}
+
+/* Back-to-top: the hover state must change the circle itself, not only the arrow.
+   The previous theme rule forced a pale background over the base hover fill. */
+:root[data-ghardecia-theme="green"] .back-to-top {
+  border-color: #c2dfc8;
+  background: rgba(249, 255, 251, .96);
+  color: #3d7047;
+}
+
+:root[data-ghardecia-theme="green"] .back-to-top:hover,
+:root[data-ghardecia-theme="green"] .back-to-top:focus-visible {
+  border-color: #428749;
+  background: #428749;
+  color: #ffffff;
+  box-shadow: 0 12px 26px rgba(43, 104, 57, .24);
+  transform: translateY(-2px) scale(1.04);
+}
+
+:root[data-ghardecia-theme="green"] .back-to-top svg {
+  transition: transform .2s var(--ease-smooth);
+}
+
+:root[data-ghardecia-theme="green"] .back-to-top:hover svg,
+:root[data-ghardecia-theme="green"] .back-to-top:focus-visible svg {
+  transform: translateY(-2px);
+}
+
+:root[data-ghardecia-theme="warm"] .back-to-top:hover,
+:root[data-ghardecia-theme="warm"] .back-to-top:focus-visible {
+  transform: translateY(-2px) scale(1.04);
+}
+/* === END GHARDECIA STOREFRONT SCROLL & CART STABILITY V1 === */
