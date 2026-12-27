@@ -534,7 +534,7 @@ function App() {
               <div className="hero-copy">
                 <div className="eyebrow"><span /> THE LITTLE JOY IN EVERY BITE</div>
                 <h1>Hangat dari oven,<br /><em>dekat di hati.</em></h1>
-                <p>Roti lembut dan donat dengan aneka topping keju, susu, gula salju, serta selai kacang, dibuat dengan sepenuh hati. Temukan rasa favoritmu dan jadikan hari terasa lebih istimewa.</p>
+                <p>Roti lembut dengan taburan keju melimpah dan donat dengan aneka topping favorit—mulai dari meses, cokelat, gula salju, hingga selai kacang. Dibuat segar dengan tekstur empuk dan rasa yang memanjakan.</p>
                 <div className="hero-actions">
                   <button className="button-primary" onClick={() => navigateToSection('catalog')}>Jelajahi Menu <ArrowRight size={16} /></button>
                   <span className="hero-note"><span className="hero-note-icon"><Heart size={13} fill="currentColor" /></span> Freshly baked with love</span>
@@ -592,7 +592,7 @@ function App() {
 
             <section className="story-section reveal" id="story">
               <div className="story-image"><img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1100&q=85" alt="Sajian Ghardecia yang baru dipanggang" /><span className="story-image-tag">A LITTLE HAPPINESS</span></div>
-              <div className="story-copy"><div className="eyebrow"><span /> OUR LITTLE STORY</div><h2>Bukan sekadar roti,<br /><em>ini tentang rasa.</em></h2><p>Setiap sajian Ghardecia dibuat dengan bahan premium pilihan, diproses secara cermat, dan dipanggang untuk menghadirkan rasa serta kualitas terbaik di setiap gigitan.</p><div className="signature">Made with love <span>♡</span></div><button className="text-link" onClick={() => navigateToSection('catalog')}>Temukan menu kami <ArrowUpRight size={15} /></button></div>
+              <div className="story-copy"><div className="eyebrow"><span /> OUR LITTLE STORY</div><h2>Roti lembut dan donat,<br /><em>penuh topping favorit.</em></h2><p>Dari roti empuk bertabur keju hingga donat dengan pilihan meses, cokelat, gula salju, susu, dan selai kacang. Setiap sajian dibuat dengan tekstur lembut dan topping melimpah agar setiap gigitan terasa istimewa.</p><div className="signature">Made with love <span>♡</span></div><button className="text-link" onClick={() => navigateToSection('catalog')}>Temukan menu kami <ArrowUpRight size={15} /></button></div>
             </section>
 
             <section className="quote-section reveal"><span className="quote-mark">“</span><p>Good things take time.<br /><em>Great bread takes love.</em></p><div className="quote-rule" /><span className="quote-caption">A LITTLE NOTE FROM GHARDECIA</span></section>
