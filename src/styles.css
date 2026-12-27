@@ -11202,3 +11202,54 @@ button:focus-visible {
   }
 }
 /* === END GHARDECIA ADMIN PRODUCT UI REFINEMENT V1 === */
+
+
+/* === ADMIN DELETE ACTION STATES: CONSISTENT DESTRUCTIVE HOVER V1 === */
+/* Idle state is quiet and brand-aligned; hover/focus clearly signals deletion. */
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-actions .danger-icon,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-delete,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-drive-delete {
+  border: 1px solid #d8e5d8;
+  border-radius: 6px;
+  background: #f7faf6;
+  color: #6e8d70;
+  transition:
+    border-color .18s ease,
+    background-color .18s ease,
+    color .18s ease,
+    box-shadow .18s ease,
+    transform .18s ease;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-actions .danger-icon:hover:not(:disabled),
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-delete:hover:not(:disabled),
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-drive-delete:hover:not(:disabled) {
+  border-color: #e1bdb2;
+  background: #fcf0ec;
+  color: #a65343;
+  box-shadow: 0 3px 9px rgba(130, 68, 55, .10);
+  transform: translateY(-1px);
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-actions .danger-icon:active:not(:disabled),
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-delete:active:not(:disabled),
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-drive-delete:active:not(:disabled) {
+  background: #f7e3dd;
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-actions .danger-icon:focus-visible,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-delete:focus-visible,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-drive-delete:focus-visible {
+  outline: 2px solid rgba(166, 83, 67, .28);
+  outline-offset: 2px;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-drive-delete:disabled {
+  cursor: not-allowed;
+  opacity: .38;
+  transform: none;
+  box-shadow: none;
+}
+/* === END ADMIN DELETE ACTION STATES V1 === */
