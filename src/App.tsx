@@ -8,7 +8,7 @@ import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { shortOrderId } from './lib/format'
 import { productImageSource } from './lib/secure-media'
 import { type CartLine, type Product, type Profile } from './types'
-import { AdminTopbar, ConfirmDialog, ValueItem, ProductCard } from './features/shared'
+import { AdminTopbar, ConfirmDialog, ThemeToggle, ValueItem, ProductCard } from './features/shared'
 import { LoginPage } from './features/auth'
 import { CartDrawer, CheckoutModal } from './features/cart'
 import { OrdersPage } from './features/orders'
@@ -536,6 +536,7 @@ function App() {
             )}
           </nav>
           <div className="header-actions">
+            <ThemeToggle />
             <button className="icon-button cart-trigger" onClick={() => setCartOpen(true)} aria-label="Buka keranjang">
               <ShoppingBag size={18} />{cartCount > 0 && <span className="cart-count">{cartCount}</span>}
             </button>
@@ -646,6 +647,7 @@ function App() {
                 <span className="brand-mark"><Wheat size={20} strokeWidth={1.6} /></span>
                 <span className="brand-word"><strong>ghardecia</strong><small>BAKERY</small></span>
               </div>
+              <ThemeToggle />
               <button
                 type="button"
                 className="auth-standalone-back"

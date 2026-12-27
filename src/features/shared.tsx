@@ -1,10 +1,51 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLenis } from 'lenis/react'
-import { AlertTriangle, ArrowUpRight, LoaderCircle, LogOut, ShieldCheck, RefreshCw, Sparkles, Store, UserRound, Wheat, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, Leaf, LoaderCircle, LogOut, ShieldCheck, RefreshCw, Sparkles, Store, Sun, UserRound, Wheat, type LucideIcon } from 'lucide-react'
 import { productImageSource } from '../lib/secure-media'
 import { formatRupiah } from '../lib/format'
 import { type Product, type Profile } from '../types'
+
+
+
+type GhardeciaTheme = 'warm' | 'green'
+
+function readGhardeciaTheme(): GhardeciaTheme {
+  try {
+    return window.localStorage.getItem('ghardecia_theme') === 'green' ? 'green' : 'warm'
+  } catch {
+    return 'warm'
+  }
+}
+
+export function ThemeToggle() {
+  const [theme, setTheme] = useState<GhardeciaTheme>(readGhardeciaTheme)
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.ghardeciaTheme = theme
+    document.documentElement.style.colorScheme = theme === 'green' ? 'dark' : 'light'
+  }, [theme])
+
+  const toggleTheme = () => {
+    const next: GhardeciaTheme = theme === 'green' ? 'warm' : 'green'
+    setTheme(next)
+    document.documentElement.dataset.ghardeciaTheme = next
+    document.documentElement.style.colorScheme = next === 'green' ? 'dark' : 'light'
+    try {
+      window.localStorage.setItem('ghardecia_theme', next)
+    } catch {
+      // Tetap gunakan tema ini selama sesi berjalan.
+    }
+  }
+
+  const nextLabel = theme === 'green' ? 'Ganti ke tema krem-cokelat' : 'Aktifkan tema hijau pastel'
+  return (
+    <button type="button" className={`theme-toggle ${theme === 'green' ? 'is-green' : ''}`} onClick={toggleTheme} aria-label={nextLabel} title={nextLabel} aria-pressed={theme === 'green'}>
+      <span className="theme-toggle-icon">{theme === 'green' ? <Sun size={15} /> : <Leaf size={15} />}</span>
+      <span className="theme-toggle-label">{theme === 'green' ? 'Tema krem' : 'Hijau pastel'}</span>
+    </button>
+  )
+}
 
 export function AdminTopbar({ profile, onSignOut, onStorefront, onAdmin, isPreview }: {
   profile: Profile | null
@@ -23,6 +64,7 @@ export function AdminTopbar({ profile, onSignOut, onStorefront, onAdmin, isPrevi
           <span className="admin-brand-context"><strong>ADMIN CONSOLE</strong><small>{isPreview ? 'Tinjau produk' : 'Store operations'}</small></span>
         </button>
         <div className="admin-topbar-actions">
+          <ThemeToggle />
           <span className="admin-topbar-state"><span /> {isPreview ? 'Mode tinjau produk' : 'Workspace aktif'}</span>
           <div className="admin-topbar-user">
             <span className="avatar"><UserRound size={15} /></span>
