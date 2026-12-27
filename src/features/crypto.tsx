@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, CheckCircle2, CircleHelp, FileCheck2, LoaderCircle, LockKeyhole, ShieldCheck, ImagePlus, KeyRound, Download, Trash2, X, type LucideIcon } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, CheckCircle2, CircleHelp, FileCheck2, LoaderCircle, LockKeyhole, ShieldCheck, ImagePlus, KeyRound, Download, Trash2, X, ZoomIn, ZoomOut, RotateCcw, type LucideIcon } from 'lucide-react'
 import { addPngTextMetadata, compareImageQuality, createImageDifferenceViews, embedLsbMessage, extractLsbPayload, readPngTextMetadata, sha256Hex } from '../lib/crypto-suite'
 import { deleteProtectedImage, decryptEncryptedImage, encryptProtectedImage, fetchProtectedImage, listProtectedImages, storeEncryptedImage, type ProtectedImageAsset } from '../lib/secure-media'
 import { clearCryptoHistory, deleteCryptoHistoryEntry, loadCryptoHistory, loadCryptoWorkflow, removeCryptoHistoryForAsset, saveCryptoWorkflow, type CryptoHistoryEntry, type CryptoWorkflowSnapshot } from '../lib/crypto-history'
@@ -317,6 +317,10 @@ export function CryptoLab({ notify }: { notify: (message: string, tone?: 'succes
 export function ImageDifferenceViewer({ originalBlob, resultBlob }: { originalBlob: Blob; resultBlob: Blob }) {
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<'mask' | 'overlay'>('mask')
+  const [zoom, setZoom] = useState(1)
+  const [isPanning, setIsPanning] = useState(false)
+  const viewportRef = useRef<HTMLDivElement | null>(null)
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; scrollLeft: number; scrollTop: number } | null>(null)
   const [view, setView] = useState<{
     maskUrl: string
     overlayUrl: string
@@ -362,6 +366,50 @@ export function ImageDifferenceViewer({ originalBlob, resultBlob }: { originalBl
     }
   }, [open, originalBlob, resultBlob])
 
+  const updateZoom = (nextZoom: number) => {
+    setZoom(Math.min(6, Math.max(1, Math.round(nextZoom * 4) / 4)))
+  }
+
+  const resetZoom = () => {
+    updateZoom(1)
+    viewportRef.current?.scrollTo({ left: 0, top: 0, behavior: 'smooth' })
+  }
+
+  const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return
+    const viewport = event.currentTarget
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      scrollLeft: viewport.scrollLeft,
+      scrollTop: viewport.scrollTop,
+    }
+    viewport.setPointerCapture(event.pointerId)
+    setIsPanning(true)
+  }
+
+  const movePan = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    event.currentTarget.scrollLeft = drag.scrollLeft - (event.clientX - drag.startX)
+    event.currentTarget.scrollTop = drag.scrollTop - (event.clientY - drag.startY)
+  }
+
+  const endPan = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return
+    dragRef.current = null
+    setIsPanning(false)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
+  const switchMode = (nextMode: 'mask' | 'overlay') => {
+    setMode(nextMode)
+    resetZoom()
+  }
+
   return (
     <section className="crypto-difference-panel">
       <div className="crypto-difference-heading">
@@ -377,17 +425,54 @@ export function ImageDifferenceViewer({ originalBlob, resultBlob }: { originalBl
       </div>
       {open && <>
         <div className="crypto-difference-modes">
-          <button type="button" className={mode === 'mask' ? 'active' : ''} onClick={() => setMode('mask')}>Citra hitam-putih</button>
-          <button type="button" className={mode === 'overlay' ? 'active' : ''} onClick={() => setMode('overlay')}>Sorotan merah</button>
+          <button type="button" className={mode === 'mask' ? 'active' : ''} onClick={() => switchMode('mask')}>Citra hitam-putih</button>
+          <button type="button" className={mode === 'overlay' ? 'active' : ''} onClick={() => switchMode('overlay')}>Sorotan merah</button>
         </div>
         {loading && <p className="crypto-file-note"><LoaderCircle size={14} className="spin" /> Menghitung dan membuat peta perbedaan...</p>}
         {error && <p className="crypto-error">{error}</p>}
         {view && <>
-          <div className="crypto-difference-image-wrap">
+          <div className="crypto-difference-zoom">
+            <div className="crypto-difference-zoom-actions">
+              <button type="button" onClick={() => updateZoom(zoom - 0.5)} disabled={zoom <= 1} aria-label="Perkecil gambar" title="Perkecil">
+                <ZoomOut size={15} />
+              </button>
+              <input
+                type="range"
+                min="1"
+                max="6"
+                step="0.25"
+                value={zoom}
+                onChange={(event) => updateZoom(Number(event.currentTarget.value))}
+                aria-label="Tingkat zoom gambar"
+                aria-valuetext={`${zoom} kali`}
+              />
+              <button type="button" onClick={() => updateZoom(zoom + 0.5)} disabled={zoom >= 6} aria-label="Perbesar gambar" title="Perbesar">
+                <ZoomIn size={15} />
+              </button>
+              <strong>{zoom.toFixed(2).replace(/\.?0+$/, '')}×</strong>
+              <button type="button" className="crypto-difference-reset-zoom" onClick={resetZoom} disabled={zoom === 1} title="Kembalikan ukuran awal">
+                <RotateCcw size={13} /> Reset
+              </button>
+            </div>
+            <small>Geser gambar dengan mouse saat diperbesar, atau gunakan scroll/trackpad. Di layar sentuh, geser langsung pada gambar.</small>
+          </div>
+          <div
+            ref={viewportRef}
+            className={`crypto-difference-image-wrap${isPanning ? ' is-panning' : ''}`}
+            onPointerDown={startPan}
+            onPointerMove={movePan}
+            onPointerUp={endPan}
+            onPointerCancel={endPan}
+            role="region"
+            aria-label="Area pratinjau peta perbedaan gambar; dapat digeser saat diperbesar"
+            tabIndex={0}
+          >
             <img
               src={mode === 'mask' ? view.maskUrl : view.overlayUrl}
               alt={mode === 'mask' ? 'Mask hitam putih piksel yang berubah' : 'Foto hasil dengan piksel berubah ditandai merah'}
               className={mode === 'mask' ? 'crypto-difference-image mask' : 'crypto-difference-image overlay'}
+              draggable={false}
+              style={{ width: `${zoom * 100}%`, maxWidth: 'none', maxHeight: 'none' }}
             />
           </div>
           <div className="crypto-difference-legend">

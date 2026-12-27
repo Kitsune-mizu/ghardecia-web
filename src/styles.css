@@ -10751,3 +10751,134 @@ button:focus-visible {
   color: #355f3b;
 }
 /* === END CRYPTO INFO SURFACES THEME ALIGNMENT V2 === */
+
+
+/* === CRYPTO PIXEL DIFFERENCE ZOOM & PAN V1 === */
+.crypto-difference-zoom {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.crypto-difference-zoom-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.crypto-difference-zoom-actions > button {
+  min-width: 30px;
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid #ddd2c3;
+  border-radius: 4px;
+  background: #fffefa;
+  color: #765b42;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.crypto-difference-zoom-actions > button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
+.crypto-difference-zoom-actions > input[type="range"] {
+  width: min(220px, 34vw);
+  min-width: 110px;
+  margin: 0 2px;
+  accent-color: #9b7959;
+  cursor: pointer;
+}
+
+.crypto-difference-zoom-actions > strong {
+  min-width: 42px;
+  color: #66523d;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.crypto-difference-zoom-actions > .crypto-difference-reset-zoom {
+  padding-inline: 9px;
+}
+
+.crypto-difference-zoom > small {
+  color: #968979;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.crypto-difference-image-wrap {
+  display: block;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.crypto-difference-image-wrap.is-panning {
+  cursor: grabbing;
+}
+
+.crypto-difference-image-wrap:focus-visible {
+  outline: 2px solid #9b7959;
+  outline-offset: 2px;
+}
+
+.crypto-difference-image {
+  height: auto;
+  margin: 0 auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.crypto-difference-image-wrap:has(.crypto-difference-image[style*="width: 100%"]) {
+  cursor: default;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-difference-zoom-actions > button {
+  border-color: #c3ddc8;
+  background: #fafffc;
+  color: #47764e;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-difference-zoom-actions > input[type="range"] {
+  accent-color: #599b64;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-difference-zoom-actions > strong {
+  color: #3d6644;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-difference-zoom > small {
+  color: #79967f;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-difference-image-wrap:focus-visible {
+  outline-color: #599b64;
+}
+
+@media (max-width: 650px) {
+  .crypto-difference-zoom-actions {
+    gap: 6px;
+  }
+
+  .crypto-difference-zoom-actions > input[type="range"] {
+    flex: 1 1 105px;
+    width: auto;
+  }
+
+  .crypto-difference-zoom-actions > .crypto-difference-reset-zoom {
+    min-height: 30px;
+  }
+}
+/* === END CRYPTO PIXEL DIFFERENCE ZOOM & PAN V1 === */
