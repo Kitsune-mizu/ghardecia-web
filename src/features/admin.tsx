@@ -245,6 +245,80 @@ export function ProductCategoryDropdown({ id, value, onChange }: {
   )
 }
 // === GHARDECIA PRODUCT CATEGORY DROPDOWN V1 END ===
+function ProtectedAssetThumbnail({
+  asset,
+  cachedUrl,
+  onLoaded,
+}: {
+  asset: ProtectedImageAsset
+  cachedUrl?: string
+  onLoaded: (assetId: string, url: string) => void
+}) {
+  const targetRef = useRef<HTMLSpanElement | null>(null)
+  const [previewUrl, setPreviewUrl] = useState(cachedUrl ?? '')
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (cachedUrl) setPreviewUrl(cachedUrl)
+  }, [cachedUrl])
+
+  useEffect(() => {
+    if (cachedUrl) return
+    const target = targetRef.current
+    if (!target) return
+
+    let active = true
+    let requested = false
+    let observer: IntersectionObserver | null = null
+
+    const loadPreview = async () => {
+      if (requested) return
+      requested = true
+      setLoading(true)
+      try {
+        const url = await fetchProtectedImage(asset.id)
+        if (!active) {
+          URL.revokeObjectURL(url)
+          return
+        }
+        setPreviewUrl(url)
+        onLoaded(asset.id, url)
+      } catch {
+        // Keep the protected placeholder; selecting the file remains possible.
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      void loadPreview()
+    } else {
+      observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer?.disconnect()
+          void loadPreview()
+        }
+      }, { rootMargin: '140px' })
+      observer.observe(target)
+    }
+
+    return () => {
+      active = false
+      observer?.disconnect()
+    }
+  }, [asset.id, cachedUrl, onLoaded])
+
+  return (
+    <span className="secure-picker-image" ref={targetRef}>
+      {previewUrl
+        ? <img src={previewUrl} alt={asset.filename} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+        : loading
+          ? <LoaderCircle size={18} className="spin" />
+          : <LockKeyhole size={20} />}
+    </span>
+  )
+}
+
 export function ProductModal({ product, saving, onClose, onSave }: { product: Product | null; saving: boolean; onClose: () => void; onSave: (form: { id?: string; name: string; category: string; description: string; price: number; stock: number; image_url: string; is_featured: boolean; is_available: boolean }) => void }) {
   const [name, setName] = useState(product?.name ?? '')
   const [category, setCategory] = useState(product?.category ?? 'Roti')
@@ -260,26 +334,26 @@ export function ProductModal({ product, saving, onClose, onSave }: { product: Pr
   const [assetError, setAssetError] = useState('')
   const [assetPreview, setAssetPreview] = useState('')
   const [assetPreviews, setAssetPreviews] = useState<Record<string, string>>({})
+  const assetPreviewUrlsRef = useRef<Record<string, string>>({})
   const [imageError, setImageError] = useState('')
 
+  const handleAssetPreviewLoaded = useCallback((assetId: string, url: string) => {
+    assetPreviewUrlsRef.current[assetId] = url
+    setAssetPreviews((current) => current[assetId] ? current : { ...current, [assetId]: url })
+  }, [])
+
   useEffect(() => () => {
-    Object.values(assetPreviews).forEach((url) => URL.revokeObjectURL(url))
-  }, [assetPreviews])
+    Object.values(assetPreviewUrlsRef.current).forEach((url) => URL.revokeObjectURL(url))
+    assetPreviewUrlsRef.current = {}
+  }, [])
 
   const openAssetPicker = async () => {
     setAssetPickerOpen(true)
     setAssetLoading(true)
     setAssetError('')
     try {
-      const gallery = (await listProtectedImages()).slice(0, 12)
+      const gallery = await listProtectedImages(12)
       setAssets(gallery)
-      if (!Object.keys(assetPreviews).length && gallery.length) {
-        const results = await Promise.all(gallery.map(async (asset) => {
-          try { return [asset.id, await fetchProtectedImage(asset.id)] as const }
-          catch { return [asset.id, ''] as const }
-        }))
-        setAssetPreviews(Object.fromEntries(results.filter(([, url]) => Boolean(url))))
-      }
     } catch (cause) {
       setAssetError(cause instanceof Error ? cause.message : 'Gagal memuat foto dari Google Drive.')
     } finally { setAssetLoading(false) }
@@ -287,7 +361,7 @@ export function ProductModal({ product, saving, onClose, onSave }: { product: Pr
 
   const chooseAsset = (asset: ProtectedImageAsset) => {
     setImageUrl('ghardecia-asset:' + asset.id)
-    setAssetPreview(assetPreviews[asset.id] ?? '')
+    setAssetPreview(assetPreviews[asset.id] ?? assetPreviewUrlsRef.current[asset.id] ?? '')
     setAssetPickerOpen(false)
     setAssetError('')
     setImageError('')
@@ -401,14 +475,12 @@ export function ProductModal({ product, saving, onClose, onSave }: { product: Pr
                       <button type="button" className="text-link small" onClick={() => setAssetPickerOpen(false)}>Tutup</button>
                     </div>
                     {assetLoading ? (
-                      <span className="crypto-file-note"><LoaderCircle size={14} className="spin" /> Memuat gambar dan mendekripsi preview...</span>
+                      <span className="crypto-file-note"><LoaderCircle size={14} className="spin" /> Memuat daftar aset Drive...</span>
                     ) : assets.length ? (
                       <div className="secure-picker-gallery">
                         {assets.map((asset) => (
                           <button type="button" className="secure-picker-card" key={asset.id} onClick={() => chooseAsset(asset)}>
-                            <span className="secure-picker-image">
-                              {assetPreviews[asset.id] ? <img src={assetPreviews[asset.id]} alt={asset.filename} /> : <LockKeyhole size={20} />}
-                            </span>
+                            <ProtectedAssetThumbnail asset={asset} cachedUrl={assetPreviews[asset.id]} onLoaded={handleAssetPreviewLoaded} />
                             <strong>{asset.filename}</strong>
                             <small>{(asset.byte_size / 1024).toFixed(1)} KB {'\u00b7'} AES-256-GCM</small>
                           </button>

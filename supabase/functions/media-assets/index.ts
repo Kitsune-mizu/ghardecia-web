@@ -68,7 +68,17 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 function base64ToBytes(value: string): Uint8Array {
-  return Uint8Array.from(atob(value), (character) => character.charCodeAt(0))
+  const normalized = value.trim()
+  if (
+    normalized.length === 0 ||
+    normalized.length % 4 !== 0 ||
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(normalized)
+  ) {
+    throw new Error('Invalid Base64 value.')
+  }
+  const bytes = Uint8Array.from(atob(normalized), (character) => character.charCodeAt(0))
+  if (bytesToBase64(bytes) !== normalized) throw new Error('Non-canonical Base64 value.')
+  return bytes
 }
 
 function concatBytes(...parts: Uint8Array[]): Uint8Array {
@@ -285,7 +295,7 @@ async function getAsset(assetId: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId)) {
     throw new HttpError(400, 'ID foto tidak valid.')
   }
-  const { data, error } = await adminDb.from('product_image_assets').select('*').eq('id', assetId).maybeSingle()
+  const { data, error } = await adminDb.from('product_image_assets').select('id, drive_file_id').eq('id', assetId).maybeSingle()
   if (error) throw new HttpError(500, 'Gagal membaca metadata foto.')
   if (!data) throw new HttpError(404, 'Foto terenkripsi tidak ditemukan.')
   return data
@@ -293,13 +303,16 @@ async function getAsset(assetId: string) {
 
 async function handleImageRequest(request: Request): Promise<Response> {
   const assetId = new URL(request.url).searchParams.get('id') ?? ''
-  const asset = await getAsset(assetId)
-  const { data: product } = await adminDb
-    .from('products').select('id')
-    .eq('image_url', `ghardecia-asset:${assetId}`)
-    .eq('is_available', true)
-    .limit(1)
-    .maybeSingle()
+  const [asset, productResult] = await Promise.all([
+    getAsset(assetId),
+    adminDb.from('products').select('id')
+      .eq('image_url', `ghardecia-asset:${assetId}`)
+      .eq('is_available', true)
+      .limit(1)
+      .maybeSingle(),
+  ])
+  if (productResult.error) throw new HttpError(500, 'Gagal memeriksa akses foto.')
+  const product = productResult.data
 
   let adminAllowed = false
   if (!product && request.headers.has('Authorization')) {
@@ -307,14 +320,25 @@ async function handleImageRequest(request: Request): Promise<Response> {
   }
   if (!product && !adminAllowed) throw new HttpError(404, 'Foto belum dipublikasikan atau tidak tersedia.')
 
+  const etag = `"${asset.id}"`
+  const cacheHeaders = {
+    ...corsHeaders,
+    ETag: etag,
+    Vary: 'Authorization',
+    'Cache-Control': product ? 'public, max-age=300' : 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+  }
+  const suppliedEtags = request.headers.get('If-None-Match')?.split(',').map((value) => value.trim()) ?? []
+  if (product && suppliedEtags.includes(etag)) {
+    return new Response(null, { status: 304, headers: cacheHeaders })
+  }
+
   const decrypted = await decryptImage(await driveDownload(asset.drive_file_id))
   return new Response(toArrayBuffer(decrypted.image), {
     headers: {
-      ...corsHeaders,
+      ...cacheHeaders,
       'Content-Type': decrypted.mime_type,
       'Content-Length': String(decrypted.image.length),
-      'Cache-Control': product ? 'public, max-age=300' : 'private, no-store',
-      'X-Content-Type-Options': 'nosniff',
       'Content-Disposition': 'inline',
     },
   })
@@ -435,10 +459,12 @@ async function handlePost(request: Request): Promise<Response> {
   await requireAdmin(request)
 
   if (body.action === 'list') {
+    const requestedLimit = Number(body.limit)
+    const limit = Number.isInteger(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 100
     const { data, error } = await adminDb.from('product_image_assets')
       .select('id, filename_ciphertext, mime_type, byte_size, created_at')
       .order('created_at', { ascending: false })
-      .limit(100)
+      .limit(limit)
     if (error) throw new HttpError(500, 'Gagal memuat galeri foto terenkripsi.')
     const assets = await Promise.all((data ?? []).map(async (asset) => ({
       id: asset.id,

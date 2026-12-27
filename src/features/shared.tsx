@@ -61,7 +61,9 @@ export function ProductImage({ value, alt, loading }: { value: string; alt: stri
     <img
       src={source}
       alt={alt}
-      loading={loading}
+      loading={loading ?? 'lazy'}
+      decoding="async"
+      referrerPolicy="no-referrer"
       onError={() => setFailedSource(source)}
     />
   )

@@ -111,6 +111,8 @@ Supabase Studio lokal tersedia di `http://127.0.0.1:54333`. API lokal berjalan d
 
 Akun demo dibuat hanya untuk database lokal UAS. Jangan gunakan password tersebut untuk sistem publik.
 
+Akun demo dan panel pengisian otomatis hanya aktif pada development build (`npm run dev`). Jangan menjalankan seed lokal pada database produksi dan jangan memakai kredensial demo untuk deployment. Crypto Lab menyimpan proses aktif serta riwayat pada IndexedDB browser lokal; data ini tidak dikirim ke server hanya karena disimpan sebagai riwayat. Pada perangkat bersama, gunakan **Reset riwayat** setelah selesai.
+
 ## Crypto Lab — perlindungan foto produk
 
 Crypto Lab mempunyai tiga halaman yang mengikuti satu alur kerja:
