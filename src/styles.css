@@ -11497,3 +11497,77 @@ button:focus-visible {
   }
 }
 /* === END ADMIN PREVIEW FULL-WIDTH SURFACE V1 === */
+
+
+/* === ADMIN PRODUCT AND CRYPTO HISTORY HOVER EMPHASIS V1 === */
+/* Product rows: a clearly visible sage-green hover, not a near-white tint. */
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-list > .admin-product-row:hover,
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-list > .admin-product-row:focus-within {
+  position: relative;
+  z-index: 1;
+  border-bottom-color: #c4ddc5;
+  background: #eaf5e9;
+  box-shadow: inset 4px 0 0 #60936a, inset 0 0 0 1px #d1e5d1;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-list > .admin-product-row:hover .admin-product-info > strong,
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-list > .admin-product-row:focus-within .admin-product-info > strong {
+  color: #285a36;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-list > .admin-product-row:hover .admin-product-info > small,
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-list > .admin-product-row:focus-within .admin-product-info > small {
+  color: #58745d;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-list > .admin-product-row:hover .admin-product-row > img,
+:root[data-ghardecia-theme="green"] .app-shell-admin .admin-product-list > .admin-product-row:focus-within > img {
+  border-color: #c3dcc4;
+}
+
+/* Crypto Lab history: the whole record responds on hover, with the same sage focus treatment. */
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row {
+  position: relative;
+  border: 1px solid #dce7da;
+  border-radius: 8px;
+  background: #ffffff;
+  transition:
+    background-color .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease,
+    transform .18s ease;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:hover,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:focus-within {
+  border-color: #a9cbaa;
+  background: #edf7ec;
+  box-shadow: inset 4px 0 0 #60936a, 0 4px 12px rgba(54, 99, 60, .07);
+  transform: translateY(-1px);
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:hover > div strong,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:focus-within > div strong {
+  color: #285a36;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:hover > div small,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:hover > div p,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:focus-within > div small,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:focus-within > div p {
+  color: #5e7962;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:hover .crypto-history-state,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:focus-within .crypto-history-state {
+  background: #d9edd9;
+  color: #3f7949;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:hover .crypto-algo-pill,
+:root[data-ghardecia-theme="green"] .app-shell-admin .crypto-history-list > .crypto-history-row:focus-within .crypto-algo-pill {
+  border-color: #c4dfc5;
+  background: #e4f1e2;
+  color: #4b7650;
+}
+/* === END ADMIN PRODUCT AND CRYPTO HISTORY HOVER EMPHASIS V1 === */
