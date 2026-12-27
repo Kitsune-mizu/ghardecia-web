@@ -10666,3 +10666,88 @@ button:focus-visible {
   color: #3e7a47;
 }
 /* === END ADMIN WORKSPACE & CRYPTO INFO PALETTE REFINEMENT V1 === */
+
+
+/* === CRYPTO INFO SURFACES THEME ALIGNMENT V2 === */
+/* Neutral information panels share one warm/sage surface hierarchy. */
+.crypto-pane .crypto-encrypted-result,
+.crypto-pane .crypto-history-panel {
+  border-color: #e6dccb;
+  background: #f7f2e9;
+}
+
+.crypto-pane .crypto-fingerprint {
+  border-color: #e8dece;
+  background: #fcf8f1;
+}
+
+.crypto-pane .crypto-fingerprint > span {
+  color: #927858;
+}
+
+/* Success panels stay recognizably green without becoming visually identical
+   to neutral information panels. */
+.crypto-pane .crypto-drive-receipt,
+.crypto-pane .crypto-decrypted-card {
+  border-color: #dce7d7;
+  background: #f5f8f2;
+}
+
+/* Green theme: apply the same information/success hierarchy in sage tones. */
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-encrypted-result,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-history-panel {
+  border-color: #d0e7d5;
+  background: #eef8f0;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-fingerprint {
+  border-color: #d3e9d7;
+  background: #f6fcf7;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-fingerprint > span {
+  color: #628e6a;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-fingerprint code {
+  color: #4d7654;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-drive-receipt,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-decrypted-card {
+  border-color: #cfe7d4;
+  background: #eef8f0;
+  color: #527858;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-drive-receipt > div:first-child,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-decrypted-card > div:first-child {
+  color: #43834d;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-drive-receipt strong,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-decrypted-card > div:first-child strong {
+  color: #315f39;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-drive-receipt p,
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-decrypted-card > div:first-child small {
+  color: #628169;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-drive-receipt small {
+  color: #729278;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-decrypted-details {
+  background: #f9fffb;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-decrypted-details span {
+  color: #628169;
+}
+
+:root[data-ghardecia-theme="green"] .crypto-pane .crypto-decrypted-details strong {
+  color: #355f3b;
+}
+/* === END CRYPTO INFO SURFACES THEME ALIGNMENT V2 === */
