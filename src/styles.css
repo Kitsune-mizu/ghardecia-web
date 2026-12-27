@@ -6342,3 +6342,82 @@ button:focus-visible {
   .crypto-actions > span { flex-basis: 100%; }
 }
 /* === GHARDECIA INFO & FEEDBACK PLACEMENT V1 END === */
+
+
+/* === GHARDECIA CRYPTO ASSET AND HISTORY DELETE CONTROLS V1 START === */
+.crypto-drive-card {
+  grid-template-rows: minmax(0,1fr) auto;
+}
+.crypto-drive-card-actions {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.crypto-drive-card-actions > button:first-child {
+  justify-self: start;
+}
+.crypto-drive-delete,
+.crypto-history-delete {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid #e8d9d2;
+  border-radius: 6px;
+  background: #fffaf7;
+  color: #a66b59;
+  transition: background .18s, border-color .18s, color .18s;
+}
+.crypto-drive-delete:hover:not(:disabled),
+.crypto-history-delete:hover {
+  border-color: #d4b2a7;
+  background: #f9eee9;
+  color: #884b3e;
+}
+.crypto-drive-delete:disabled {
+  cursor: not-allowed;
+  opacity: .38;
+}
+.crypto-drive-protected-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 2px;
+  color: #8b765e !important;
+  line-height: 1.55;
+}
+.crypto-drive-protected-note svg {
+  flex: 0 0 auto;
+}
+.crypto-history-row {
+  align-items: center;
+}
+.crypto-history-delete {
+  width: 31px;
+  height: 31px;
+  flex-basis: 31px;
+  margin-left: 2px;
+}
+@media (max-width: 760px) {
+  .crypto-drive-card-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    padding-left: 71px;
+  }
+}
+@media (max-width: 430px) {
+  .crypto-history-row {
+    position: relative;
+    padding-right: 44px;
+  }
+  .crypto-history-delete {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+  }
+}
+/* === GHARDECIA CRYPTO ASSET AND HISTORY DELETE CONTROLS V1 END === */

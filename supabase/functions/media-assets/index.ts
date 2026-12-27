@@ -478,13 +478,32 @@ async function handlePost(request: Request): Promise<Response> {
       .order('id', { ascending: false })
       .range(offset, offset + limit - 1)
     if (error) throw new HttpError(500, 'Gagal memuat galeri foto terenkripsi.')
-    const assets = await Promise.all((data ?? []).map(async (asset) => ({
-      id: asset.id,
-      filename: await decryptFilename(asset.filename_ciphertext),
-      mime_type: asset.mime_type,
-      byte_size: asset.byte_size,
-      created_at: asset.created_at,
-    })))
+    const rows = data ?? []
+    const imageRefs = rows.map((asset) => `ghardecia-asset:${asset.id}`)
+    let linkedRefs = new Set<string>()
+    if (imageRefs.length) {
+      const { data: linkedProducts, error: linkedError } = await adminDb
+        .from('products')
+        .select('image_url')
+        .in('image_url', imageRefs)
+      if (linkedError) throw new HttpError(500, 'Gagal memeriksa aset yang sedang digunakan produk.')
+      linkedRefs = new Set((linkedProducts ?? []).map((product) => product.image_url))
+    }
+    const assets = await Promise.all(rows.map(async (asset) => {
+      const isMarketingAsset = PUBLIC_MARKETING_ASSET_IDS.has(asset.id)
+      const isProductAsset = linkedRefs.has(`ghardecia-asset:${asset.id}`)
+      return {
+        id: asset.id,
+        filename: await decryptFilename(asset.filename_ciphertext),
+        mime_type: asset.mime_type,
+        byte_size: asset.byte_size,
+        created_at: asset.created_at,
+        is_deletable: !isMarketingAsset && !isProductAsset,
+        delete_block_reason: isMarketingAsset
+          ? 'Sedang digunakan pada gambar website.'
+          : isProductAsset ? 'Sedang digunakan sebagai foto produk.' : undefined,
+      }
+    }))
     return json({ assets })
   }
 

@@ -6,6 +6,8 @@ export interface ProtectedImageAsset {
   mime_type: string
   byte_size: number
   created_at: string
+  is_deletable?: boolean
+  delete_block_reason?: string
 }
 
 const projectUrl = (import.meta.env.VITE_SUPABASE_URL || 'http://127.0.0.1:54331').replace(/\/$/, '')

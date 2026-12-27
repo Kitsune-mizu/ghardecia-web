@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, CheckCircle2, CircleHelp, FileCheck2, LoaderCircle, LockKeyhole, ShieldCheck, ImagePlus, KeyRound, Download, X, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CheckCircle2, CircleHelp, FileCheck2, LoaderCircle, LockKeyhole, ShieldCheck, ImagePlus, KeyRound, Download, Trash2, X, type LucideIcon } from 'lucide-react'
 import { addPngTextMetadata, compareImageQuality, createImageDifferenceViews, embedLsbMessage, extractLsbPayload, readPngTextMetadata, sha256Hex } from '../lib/crypto-suite'
-import { decryptEncryptedImage, encryptProtectedImage, fetchProtectedImage, listProtectedImages, storeEncryptedImage, type ProtectedImageAsset } from '../lib/secure-media'
-import { clearCryptoHistory, loadCryptoHistory, loadCryptoWorkflow, saveCryptoWorkflow, type CryptoHistoryEntry, type CryptoWorkflowSnapshot } from '../lib/crypto-history'
+import { deleteProtectedImage, decryptEncryptedImage, encryptProtectedImage, fetchProtectedImage, listProtectedImages, storeEncryptedImage, type ProtectedImageAsset } from '../lib/secure-media'
+import { clearCryptoHistory, deleteCryptoHistoryEntry, loadCryptoHistory, loadCryptoWorkflow, removeCryptoHistoryForAsset, saveCryptoWorkflow, type CryptoHistoryEntry, type CryptoWorkflowSnapshot } from '../lib/crypto-history'
 import { ConfirmDialog, RefreshButton } from './shared'
 
 type CryptoTab = 'workflow' | 'inspect' | 'drive'
@@ -43,6 +43,8 @@ export function CryptoLab({ notify }: { notify: (message: string, tone?: 'succes
   const [busy, setBusy] = useState(false)
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
   const [resetBusy, setResetBusy] = useState(false)
+  const [historyDeleteTarget, setHistoryDeleteTarget] = useState<CryptoHistoryEntry | null>(null)
+  const [historyDeleteBusy, setHistoryDeleteBusy] = useState(false)
 
   const originalPreview = useMemo(() => workflow.originalBlob ? URL.createObjectURL(workflow.originalBlob) : '', [workflow.originalBlob])
   const stegoPreview = useMemo(() => workflow.stegoBlob ? URL.createObjectURL(workflow.stegoBlob) : '', [workflow.stegoBlob])
@@ -194,6 +196,29 @@ export function CryptoLab({ notify }: { notify: (message: string, tone?: 'succes
       setResetBusy(false)
     }
   }
+  
+  const deleteHistoryEntry = async () => {
+    if (!historyDeleteTarget || historyDeleteBusy) return
+    setHistoryDeleteBusy(true)
+    try {
+      await deleteCryptoHistoryEntry(historyDeleteTarget.id)
+      if (workflow.id === historyDeleteTarget.id) setWorkflow(createEmptyCryptoWorkflow())
+      setHistory(await loadCryptoHistory())
+      setHistoryDeleteTarget(null)
+      notify('Catatan riwayat lokal berhasil dihapus. File di Google Drive tidak ikut dihapus.', 'success')
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : 'Gagal menghapus catatan riwayat.', 'error')
+    } finally {
+      setHistoryDeleteBusy(false)
+    }
+  }
+
+  const handleDriveAssetDeleted = async (assetId: string) => {
+    await removeCryptoHistoryForAsset(assetId)
+    const [savedWorkflow, entries] = await Promise.all([loadCryptoWorkflow(), loadCryptoHistory()])
+    if (savedWorkflow) setWorkflow(savedWorkflow)
+    setHistory(entries)
+  }
 
   const tabs: { key: CryptoTab; title: string; description: string; icon: LucideIcon }[] = [
     { key: 'workflow', title: 'Proses gambar', description: 'Sisipkan · analisis · enkripsi', icon: ImagePlus },
@@ -281,9 +306,10 @@ export function CryptoLab({ notify }: { notify: (message: string, tone?: 'succes
       </div>}
 
       {activeTool === 'inspect' && <ImageInspector />}
-      {activeTool === 'drive' && <EncryptedDriveLab />}
-      <CryptoHistoryPanel history={history} />
+      {activeTool === 'drive' && <EncryptedDriveLab notify={notify} onAssetDeleted={handleDriveAssetDeleted} />}
+      <CryptoHistoryPanel history={history} onDelete={setHistoryDeleteTarget} />
       <ConfirmDialog open={resetConfirmOpen} title="Reset Crypto Lab?" description="Proses aktif dan riwayat yang tersimpan di browser ini akan dihapus. File terenkripsi yang sudah tersimpan di Google Drive tidak akan ikut terhapus." confirmLabel="Ya, reset riwayat" busyLabel="Mereset riwayat..." busy={resetBusy} variant="danger" icon={X} onConfirm={resetAll} onCancel={() => { if (!resetBusy) setResetConfirmOpen(false) }} />
+      <ConfirmDialog open={Boolean(historyDeleteTarget)} title="Hapus catatan riwayat?" description={historyDeleteTarget ? (historyDeleteTarget.driveStored ? 'Catatan proses “' + (historyDeleteTarget.originalName || historyDeleteTarget.outputName) + '” akan dihapus dari riwayat lokal. File .enc yang tersimpan di Google Drive tetap ada.' : 'Catatan proses “' + (historyDeleteTarget.originalName || historyDeleteTarget.outputName) + '” akan dihapus dari riwayat lokal perangkat ini.') : ''} confirmLabel="Hapus catatan" busyLabel="Menghapus..." busy={historyDeleteBusy} variant="danger" icon={Trash2} onConfirm={deleteHistoryEntry} onCancel={() => { if (!historyDeleteBusy) setHistoryDeleteTarget(null) }} />
     </div>
   )
 }
@@ -424,10 +450,10 @@ export function CryptoComparisonCharts({ originalBytes, resultBytes, changedPerc
     </div>
   )
 }
-export function CryptoHistoryPanel({ history }: { history: CryptoHistoryEntry[] }) {
+export function CryptoHistoryPanel({ history, onDelete }: { history: CryptoHistoryEntry[]; onDelete: (entry: CryptoHistoryEntry) => void }) {
   return <section className="crypto-history-panel">
-    <div className="crypto-module-heading"><div><span className="eyebrow-mini">LOCAL ACTIVITY</span><h3>Riwayat proses</h3><p>Daftar ini dipertahankan setelah reload sampai tombol Reset digunakan.</p></div><span className="crypto-algo-pill">{history.length} RIWAYAT</span></div>
-    {history.length ? <div className="crypto-history-list">{history.map((entry) => <article key={entry.id} className="crypto-history-row"><span className="crypto-history-state">{entry.driveStored ? <CheckCircle2 size={16} /> : <FileCheck2 size={16} />}</span><div><strong>{entry.originalName || 'File belum diberi nama'}</strong><small>{entry.outputName || 'Belum menghasilkan PNG'} · {new Date(entry.updatedAt).toLocaleString('id-ID')}</small><p>{entry.hiddenText || 'Tanpa teks'}{entry.description ? ' · ' + entry.description : ''} {entry.driveStored ? '· Tersimpan di Drive' : '· Riwayat lokal'}</p></div><span className="crypto-algo-pill">{entry.stage === 'encrypt' ? 'ENKRIPSI' : 'SISIPKAN'}</span></article>)}</div> : <div className="crypto-steg-placeholder crypto-history-empty"><FileCheck2 size={25} /><strong>Belum ada riwayat</strong><span>Pilih gambar dan mulai dari langkah sisipkan metadata.</span></div>}
+    <div className="crypto-module-heading"><div><span className="eyebrow-mini">LOCAL ACTIVITY</span><h3>Riwayat proses</h3><p>Catatan aktivitas lokal. Hapus catatan tidak menghapus file .enc di Drive.</p></div><span className="crypto-algo-pill">{history.length} RIWAYAT</span></div>
+    {history.length ? <div className="crypto-history-list">{history.map((entry) => <article key={entry.id} className="crypto-history-row"><span className="crypto-history-state">{entry.driveStored ? <CheckCircle2 size={16} /> : <FileCheck2 size={16} />}</span><div><strong>{entry.originalName || 'File belum diberi nama'}</strong><small>{entry.outputName || 'Belum menghasilkan PNG'} · {new Date(entry.updatedAt).toLocaleString('id-ID')}</small><p>{entry.hiddenText || 'Tanpa teks'}{entry.description ? ' · ' + entry.description : ''} {entry.driveStored ? '· Tersimpan di Drive' : '· Riwayat lokal'}</p></div><span className="crypto-algo-pill">{entry.stage === 'encrypt' ? 'ENKRIPSI' : 'SISIPKAN'}</span><button type="button" className="crypto-history-delete" onClick={() => onDelete(entry)} title="Hapus catatan riwayat" aria-label={'Hapus riwayat ' + (entry.originalName || entry.outputName)}><Trash2 size={15} /></button></article>)}</div> : <div className="crypto-steg-placeholder crypto-history-empty"><FileCheck2 size={25} /><strong>Belum ada riwayat</strong><span>Pilih gambar dan mulai dari langkah sisipkan metadata.</span></div>}
   </section>
 }
 
@@ -523,7 +549,7 @@ export function ImageInspector() {
   </div>
 }
 
-export function EncryptedDriveLab() {
+export function EncryptedDriveLab({ notify, onAssetDeleted }: { notify: (message: string, tone?: 'success' | 'error' | 'info') => void; onAssetDeleted: (assetId: string) => Promise<void> }) {
   const pageSize = 24
   const [assets, setAssets] = useState<ProtectedImageAsset[]>([])
   const [loading, setLoading] = useState(false)
@@ -533,6 +559,8 @@ export function EncryptedDriveLab() {
   const [preview, setPreview] = useState('')
   const [selected, setSelected] = useState<ProtectedImageAsset | null>(null)
   const [error, setError] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<ProtectedImageAsset | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
 
   const refresh = async () => {
     setLoading(true); setError('')
@@ -571,16 +599,42 @@ export function EncryptedDriveLab() {
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Dekripsi foto gagal.') }
     finally { setOpeningId('') }
   }
+  
+  const confirmDeleteAsset = async () => {
+    if (!deleteTarget || deleteBusy) return
+    const asset = deleteTarget
+    setDeleteBusy(true)
+    setError('')
+    try {
+      await deleteProtectedImage(asset.id)
+      setAssets((current) => current.filter((item) => item.id !== asset.id))
+      if (selected?.id === asset.id) {
+        if (preview) URL.revokeObjectURL(preview)
+        setPreview('')
+        setSelected(null)
+      }
+      await onAssetDeleted(asset.id)
+      setDeleteTarget(null)
+      notify('File terenkripsi dan metadata aset berhasil dihapus dari Drive dan Supabase.', 'success')
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Gagal menghapus file terenkripsi.'
+      setError(message)
+      notify(message, 'error')
+    } finally {
+      setDeleteBusy(false)
+    }
+  }
 
   return <div className="crypto-module">
     <div className="crypto-module-heading"><div><span className="eyebrow-mini">GOOGLE DRIVE ASSET LIBRARY</span><h3>Galeri file terenkripsi</h3><p>Nama normal didekripsi dari metadata Supabase ketika galeri dimuat. Klik preview untuk mengambil dan mendekripsi gambar sementara.</p></div><span className="crypto-algo-pill">SERVER DECRYPT</span></div>
     <div className="crypto-info-grid"><div><strong>Penyimpanan</strong><p>Folder Drive berisi UUID.enc, bukan nama asli ataupun data PNG terbuka.</p></div><div><strong>Metadata</strong><p>Nama file normal tersimpan sebagai ciphertext AES-GCM di Supabase.</p></div><div><strong>Pratinjau</strong><p>Gambar didekripsi di backend saat diminta, lalu dikirim sebagai blob ke browser admin.</p></div></div>
     <div className="crypto-actions"><RefreshButton className="button-primary" size={15} loading={loading} onClick={refresh} label="Muat galeri Drive" /><span>{assets.length} gambar terdaftar di Ghardecia</span></div>
     {error && <p className="crypto-error">{error}</p>}
-    {assets.length ? <div className="crypto-drive-gallery">{assets.map((asset) => <article className={selected?.id === asset.id ? 'crypto-drive-card selected' : 'crypto-drive-card'} key={asset.id}><div className="crypto-drive-card-preview">{selected?.id === asset.id && preview ? <img src={preview} alt={asset.filename} /> : <LockKeyhole size={23} />}</div><div><strong>{asset.filename}</strong><small>{(asset.byte_size / 1024).toFixed(1)} KB · {new Date(asset.created_at).toLocaleString('id-ID')}</small><code>{asset.id}.enc</code></div><button className="button-outline compact" onClick={() => void openPreview(asset)} disabled={openingId === asset.id}>{openingId === asset.id ? <LoaderCircle size={14} className="spin" /> : <KeyRound size={14} />} Dekripsi & lihat</button></article>)}</div> : !loading && !error ? <div className="crypto-steg-placeholder secure-empty"><LockKeyhole size={26} /><strong>Belum ada file terenkripsi</strong><span>Gunakan langkah Proses Gambar dan simpan file .enc ke Drive.</span></div> : null}
+    {assets.length ? <div className="crypto-drive-gallery">{assets.map((asset) => <article className={selected?.id === asset.id ? 'crypto-drive-card selected' : 'crypto-drive-card'} key={asset.id}><div className="crypto-drive-card-preview">{selected?.id === asset.id && preview ? <img src={preview} alt={asset.filename} /> : <LockKeyhole size={23} />}</div><div><strong>{asset.filename}</strong><small>{(asset.byte_size / 1024).toFixed(1)} KB · {new Date(asset.created_at).toLocaleString('id-ID')}</small><code>{asset.id}.enc</code>{asset.delete_block_reason && <small className="crypto-drive-protected-note"><ShieldCheck size={12} /> {asset.delete_block_reason}</small>}</div><div className="crypto-drive-card-actions"><button className="button-outline compact" onClick={() => void openPreview(asset)} disabled={openingId === asset.id}>{openingId === asset.id ? <LoaderCircle size={14} className="spin" /> : <KeyRound size={14} />} Dekripsi & lihat</button><button type="button" className="crypto-drive-delete" onClick={() => setDeleteTarget(asset)} disabled={asset.is_deletable === false || deleteBusy} title={asset.delete_block_reason || 'Hapus file dari Drive'} aria-label={'Hapus ' + asset.filename}><Trash2 size={15} /></button></div></article>)}</div> : !loading && !error ? <div className="crypto-steg-placeholder secure-empty"><LockKeyhole size={26} /><strong>Belum ada file terenkripsi</strong><span>Gunakan langkah Proses Gambar dan simpan file .enc ke Drive.</span></div> : null}
     {assets.length > 0 && hasMore && <div className="crypto-actions"><button className="button-outline" onClick={() => void loadMore()} disabled={loadingMore || loading}>{loadingMore ? <LoaderCircle size={14} className="spin" /> : <ArrowRight size={14} />} {loadingMore ? 'Memuat aset...' : 'Muat 24 aset berikutnya'}</button></div>}
     {preview && selected && <div className="secure-decrypted-preview"><div><strong>Pratinjau hasil dekripsi</strong><span>{selected.filename} · {selected.mime_type}</span></div><img src={preview} alt={selected.filename} /><a className="button-outline crypto-download" href={preview} download={selected.filename}><Download size={15} /> Simpan gambar normal</a></div>}
-    <div className="crypto-warning"><ShieldCheck size={17} /><p><strong>Catatan galeri:</strong> galeri hanya menampilkan aset yang dibuat melalui Crypto Lab dan tercatat di Supabase, bukan semua file manual dalam folder Drive. Pilih aset di sini untuk dipakai sebagai foto produk.</p></div>
+    <div className="crypto-warning"><ShieldCheck size={17} /><p><strong>Catatan galeri:</strong> galeri hanya menampilkan aset yang dibuat melalui Crypto Lab dan tercatat di Supabase, bukan semua file manual dalam folder Drive. Aset yang masih digunakan Hero, Cerita Kami, atau produk tidak dapat dihapus sampai referensinya diganti.</p></div>
+    <ConfirmDialog open={Boolean(deleteTarget)} title="Hapus file dari Drive?" description={deleteTarget ? 'File “' + deleteTarget.filename + '” dan metadata asetnya akan dihapus. Tindakan ini tidak dapat dibatalkan. File yang sedang dipakai website atau produk dilindungi.' : ''} confirmLabel="Ya, hapus file" busyLabel="Menghapus file..." busy={deleteBusy} variant="danger" icon={Trash2} onConfirm={confirmDeleteAsset} onCancel={() => { if (!deleteBusy) setDeleteTarget(null) }} />
   </div>
 }
 
