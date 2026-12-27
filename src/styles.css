@@ -6319,3 +6319,163 @@ button:focus-visible {
 }
 
 /* Logo Halal dihapus dari OUR LITTLE STORY atas permintaan. */
+
+
+/* === GHARDECIA ADMIN FIXED SHELL & CONTENT SCROLL V2 START === */
+@media (min-width: 901px) {
+  html:has(.app-shell-admin .admin-layout),
+  body:has(.app-shell-admin .admin-layout) {
+    width: 100%;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh;
+    margin: 0;
+    overflow: hidden !important;
+  }
+
+  #root:has(.app-shell-admin .admin-layout) {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) {
+    display: flex !important;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh;
+    overflow: hidden !important;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) > .admin-topbar {
+    position: relative;
+    inset: auto;
+    z-index: 40;
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) > main {
+    display: flex;
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden !important;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-section {
+    display: flex;
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-layout {
+    display: grid !important;
+    grid-template-columns: 205px minmax(0, 1fr);
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden !important;
+    align-items: stretch !important;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-sidebar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    padding: 20px 26px;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-pane {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-pane-title,
+  .app-shell.app-shell-admin:has(.admin-layout) .stats-grid {
+    flex: 0 0 auto;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-lower-grid {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-panel-card {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-product-list,
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-orders-table {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .crypto-module {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 700px) {
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-topbar-inner {
+    height: 52px;
+    min-height: 52px;
+  }
+
+  .app-shell.app-shell-admin:has(.admin-layout) .admin-content {
+    padding: 12px 20px;
+  }
+}
+/* === GHARDECIA ADMIN FIXED SHELL & CONTENT SCROLL V2 END === */

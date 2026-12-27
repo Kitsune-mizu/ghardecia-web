@@ -1,3 +1,0 @@
-This project is a local coursework prototype.
-The demo credentials and Supabase local configuration are for localhost only.
-Do not expose a local Supabase stack to the public internet.
