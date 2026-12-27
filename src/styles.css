@@ -10121,3 +10121,16 @@ button:focus-visible {
   box-shadow: 0 4px 12px rgba(44, 71, 48, 0.16);
 }
 /* === END GREEN STOREFRONT BUTTON, SCROLLBAR & MENU FILTER STATES V1 === */
+
+/* === GREEN MENU FILTER COUNT CONTRAST FIX V1 === */
+/* Keep menu counts readable in the default and selected states, including hover/focus. */
+:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill span,
+:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill:hover span,
+:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill:focus-visible span,
+:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill.active span,
+:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill.active:hover span,
+:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill.active:focus-visible span {
+  background: #dcefe0 !important;
+  color: #315d38 !important;
+}
+/* === END GREEN MENU FILTER COUNT CONTRAST FIX V1 === */
