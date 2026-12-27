@@ -35,14 +35,12 @@ export function downloadBlob(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
-export function CryptoLab() {
+export function CryptoLab({ notify }: { notify: (message: string, tone?: 'success' | 'error' | 'info') => void }) {
   const [activeTool, setActiveTool] = useState<CryptoTab>('workflow')
   const [workflow, setWorkflow] = useState<CryptoWorkflowSnapshot>(() => createEmptyCryptoWorkflow())
   const [history, setHistory] = useState<CryptoHistoryEntry[]>([])
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
   const [resetBusy, setResetBusy] = useState(false)
 
@@ -59,10 +57,10 @@ export function CryptoLab() {
         if (saved) setWorkflow(saved)
         setHistory(entries)
       })
-      .catch((cause) => { if (alive) setError(cause instanceof Error ? cause.message : 'Riwayat lokal tidak dapat dibaca.') })
+      .catch((cause) => { if (alive) notify(cause instanceof Error ? cause.message : 'Riwayat lokal tidak dapat dibaca.', 'error') })
       .finally(() => { if (alive) setLoaded(true) })
     return () => { alive = false }
-  }, [])
+  }, [notify])
 
   const persist = async (next: CryptoWorkflowSnapshot) => {
     setWorkflow(next)
@@ -70,7 +68,7 @@ export function CryptoLab() {
       await saveCryptoWorkflow(next)
       setHistory(await loadCryptoHistory())
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Gagal menyimpan proses ke penyimpanan browser.')
+      notify(cause instanceof Error ? cause.message : 'Gagal menyimpan proses ke penyimpanan browser.', 'error')
     }
   }
 
@@ -79,10 +77,8 @@ export function CryptoLab() {
   }
 
   const chooseOriginal = (file: File | null) => {
-    setError('')
-    setNotice('')
     if (!file) return
-    if (!file.type.startsWith('image/')) return setError('File yang dipilih harus berupa gambar.')
+    if (!file.type.startsWith('image/')) return notify('File yang dipilih harus berupa gambar.', 'error')
     const next = createEmptyCryptoWorkflow()
     next.originalName = file.name
     next.outputName = (file.name.replace(/\.[^.]+$/, '') || 'ghardecia-product') + '-protected.png'
@@ -91,9 +87,9 @@ export function CryptoLab() {
   }
 
   const embed = async () => {
-    if (!workflow.originalBlob) return setError('Pilih file gambar asli terlebih dahulu.')
-    if (!workflow.hiddenText.trim() && !workflow.description.trim()) return setError('Isi minimal teks atau deskripsi tersembunyi.')
-    setBusy(true); setError(''); setNotice('')
+    if (!workflow.originalBlob) return notify('Pilih file gambar asli terlebih dahulu.', 'error')
+    if (!workflow.hiddenText.trim() && !workflow.description.trim()) return notify('Isi minimal teks atau deskripsi tersembunyi.', 'error')
+    setBusy(true)
     try {
       const encoded = await embedLsbMessage(workflow.originalBlob, workflow.hiddenText.trim(), workflow.description.trim())
       const rawPng = await (await fetch(encoded.dataUrl)).blob()
@@ -139,23 +135,22 @@ export function CryptoLab() {
         updatedAt: new Date().toISOString(),
       }
       await persist(next)
-      setNotice('Informasi berhasil disisipkan, diverifikasi, dan disimpan pada riwayat browser.')
+      notify('Informasi berhasil disisipkan, diverifikasi, dan disimpan pada riwayat browser.', 'success')
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Proses steganografi gagal.')
+      notify(cause instanceof Error ? cause.message : 'Proses steganografi gagal.', 'error')
     } finally { setBusy(false) }
   }
 
   const goToEncryption = () => {
-    if (!workflow.stegoBlob) return setError('Sisipkan dan verifikasi informasi terlebih dahulu.')
+    if (!workflow.stegoBlob) return notify('Sisipkan dan verifikasi informasi terlebih dahulu.', 'error')
     updateWorkflow({ stage: 'encrypt', encryptedBlob: null, driveAsset: null })
-    setError('')
-    setNotice('File hasil steganografi diteruskan ke tahap enkripsi tanpa perlu memilih ulang.')
+    notify('File hasil steganografi diteruskan ke tahap enkripsi tanpa perlu memilih ulang.', 'info')
   }
 
   const encrypt = async () => {
-    if (!workflow.stegoBlob) return setError('Belum ada PNG hasil steganografi.')
-    if (!workflow.outputName.trim()) return setError('Nama file wajib diisi.')
-    setBusy(true); setError(''); setNotice('')
+    if (!workflow.stegoBlob) return notify('Belum ada PNG hasil steganografi.', 'error')
+    if (!workflow.outputName.trim()) return notify('Nama file wajib diisi.', 'error')
+    setBusy(true)
     try {
       const safeName = workflow.outputName.toLowerCase().endsWith('.png') ? workflow.outputName.trim() : workflow.outputName.trim() + '.png'
       const encryptedBlob = await encryptProtectedImage(workflow.stegoBlob, safeName)
@@ -166,36 +161,35 @@ export function CryptoLab() {
         updatedAt: new Date().toISOString(),
       }
       await persist(next)
-      setNotice('Enkripsi AES-256-GCM selesai. File .enc siap diunduh lokal atau disimpan ke Drive.')
+      notify('Enkripsi AES-256-GCM selesai. File .enc siap diunduh lokal atau disimpan ke Drive.', 'success')
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Enkripsi gagal. Pastikan Edge Function dan secret AES aktif.')
+      notify(cause instanceof Error ? cause.message : 'Enkripsi gagal. Pastikan Edge Function dan secret AES aktif.', 'error')
     } finally { setBusy(false) }
   }
 
   const saveEncryptedToDrive = async () => {
-    if (!workflow.encryptedBlob) return setError('Enkripsi file terlebih dahulu.')
-    setBusy(true); setError(''); setNotice('')
+    if (!workflow.encryptedBlob) return notify('Enkripsi file terlebih dahulu.', 'error')
+    setBusy(true)
     try {
       const stored = await storeEncryptedImage(workflow.encryptedBlob, workflow.outputName)
       await persist({ ...workflow, driveAsset: stored.asset, updatedAt: new Date().toISOString() })
-      setNotice('File terenkripsi berhasil disimpan ke folder Google Drive yang terhubung.')
+      notify('File terenkripsi berhasil disimpan ke folder Google Drive yang terhubung.', 'success')
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Gagal menyimpan file terenkripsi ke Google Drive.')
+      notify(cause instanceof Error ? cause.message : 'Gagal menyimpan file terenkripsi ke Google Drive.', 'error')
     } finally { setBusy(false) }
   }
 
   const resetAll = async () => {
     if (resetBusy) return
     setResetBusy(true)
-    setError('')
     try {
       await clearCryptoHistory()
       setWorkflow(createEmptyCryptoWorkflow())
       setHistory([])
       setResetConfirmOpen(false)
-      setNotice('Proses dan riwayat lokal sudah direset. File terenkripsi di Google Drive tetap aman.')
+      notify('Proses dan riwayat lokal sudah direset. File terenkripsi di Google Drive tetap aman.', 'success')
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Riwayat tidak dapat direset.')
+      notify(cause instanceof Error ? cause.message : 'Riwayat tidak dapat direset.', 'error')
     } finally {
       setResetBusy(false)
     }
@@ -217,8 +211,6 @@ export function CryptoLab() {
       <div className="crypto-tool-nav crypto-tool-nav-three" role="tablist" aria-label="Fitur Crypto Lab">
         {tabs.map(({ key, title, description, icon: Icon }) => <button key={key} role="tab" aria-selected={activeTool === key} className={activeTool === key ? 'crypto-tool-tab active' : 'crypto-tool-tab'} onClick={() => setActiveTool(key)}><span className="crypto-tool-icon"><Icon size={18} /></span><span><strong>{title}</strong><small>{description}</small></span></button>)}
       </div>
-      {error && <p className="crypto-error">{error}</p>}
-      {notice && <p className="crypto-success-line"><CheckCircle2 size={15} /> {notice}</p>}
 
       {activeTool === 'workflow' && <div className="crypto-module">
         <div className="crypto-workflow crypto-workflow-new">

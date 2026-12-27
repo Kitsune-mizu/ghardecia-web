@@ -6249,3 +6249,96 @@ button:focus-visible {
 .confirm-dialog-cancel:disabled, .confirm-dialog-confirm:disabled { cursor: wait; opacity: .65; }
 @media (max-width: 480px) { .confirm-dialog { padding: 23px 20px 19px; } .confirm-dialog-actions > button { flex: 1 1 0%; } }
 /* === GHARDECIA THEMED CONFIRMATION DIALOG V1 END === */
+
+/* === GHARDECIA INFO & FEEDBACK PLACEMENT V1 START === */
+.toast {
+  z-index: 220;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: min(440px, calc(100vw - 36px));
+  max-height: min(34vh, 220px);
+  overflow: auto;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px 15px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.toast .toast-icon { flex: 0 0 auto; margin-top: 1px; }
+.toast > button { flex: 0 0 22px; margin-top: -2px; }
+
+.crypto-module { gap: 20px; }
+.crypto-module-heading { align-items: flex-start; gap: 18px; }
+.crypto-module-heading > div { min-width: 0; flex: 1 1 auto; }
+.crypto-module-heading p { line-height: 1.8; }
+.crypto-info-grid { align-items: stretch; gap: 13px; }
+.crypto-info-grid > div {
+  min-width: 0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 16px 17px;
+}
+.crypto-info-grid strong { font-size: 11px; line-height: 1.45; }
+.crypto-info-grid p {
+  margin: 0;
+  font-size: 9px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.crypto-actions { align-items: center; column-gap: 13px; row-gap: 9px; }
+.crypto-actions > span {
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: 9px;
+  line-height: 1.7;
+}
+.crypto-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 11px 13px;
+  border-radius: 7px;
+  font-size: 10px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.crypto-success-line {
+  align-items: flex-start;
+  gap: 9px;
+  margin: 10px 0 0;
+  padding: 11px 13px;
+  border: 1px solid #dfe8d8;
+  border-radius: 7px;
+  background: #f5f8f1;
+  color: #647d56;
+  font-size: 10px;
+  line-height: 1.7;
+}
+.crypto-success-line svg { flex: 0 0 auto; margin-top: 1px; }
+.crypto-local-notice { gap: 12px; padding: 15px 16px; border-radius: 7px; }
+.crypto-local-notice p { font-size: 10px; line-height: 1.8; }
+.crypto-warning { gap: 12px; padding: 14px 16px; border-radius: 7px; }
+.crypto-warning p { font-size: 10px; line-height: 1.8; }
+
+@media (max-width: 760px) {
+  .toast {
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+    max-height: 30vh;
+    padding: 12px 13px;
+  }
+  .crypto-module { gap: 16px; }
+  .crypto-module-heading { flex-direction: column; gap: 9px; }
+  .crypto-info-grid,
+  .crypto-info-grid.crypto-info-grid-two { grid-template-columns: 1fr; gap: 10px; }
+  .crypto-info-grid > div { min-height: 0; padding: 14px; }
+  .crypto-actions { align-items: stretch; }
+  .crypto-actions > span { flex-basis: 100%; }
+}
+/* === GHARDECIA INFO & FEEDBACK PLACEMENT V1 END === */
