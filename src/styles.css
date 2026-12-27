@@ -10052,3 +10052,72 @@ button:focus-visible {
   box-shadow: none !important;
 }
 /* === END HOME CATALOG SEARCH INPUT BORDER FIX V1 === */
+
+
+/* === GREEN STOREFRONT BUTTON, SCROLLBAR & MENU FILTER STATES V1 === */
+/* Green theme: keep the same interaction hierarchy as warm, recolored to sage. */
+:root[data-ghardecia-theme="green"] .back-to-top {
+  border-color: #c2dfc8;
+  background: rgba(249, 255, 251, 0.94);
+  color: #456b4b;
+  transition:
+    opacity 0.25s var(--ease-smooth),
+    transform 0.25s var(--ease-smooth),
+    visibility 0.25s,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+:root[data-ghardecia-theme="green"] .back-to-top:hover,
+:root[data-ghardecia-theme="green"] .back-to-top:focus-visible {
+  border-color: #456f4d;
+  background: #456f4d;
+  color: #f4fff6;
+  box-shadow: 0 8px 20px rgba(54, 94, 61, 0.2);
+}
+
+/* Match Firefox and Chromium scrollbar colors to the selected palette. */
+:root[data-ghardecia-theme="green"],
+:root[data-ghardecia-theme="green"] body,
+:root[data-ghardecia-theme="green"] * {
+  scrollbar-color: #9fcba7 #e6f3e9;
+}
+
+:root[data-ghardecia-theme="green"]::-webkit-scrollbar-thumb:hover,
+:root[data-ghardecia-theme="green"] body::-webkit-scrollbar-thumb:hover,
+:root[data-ghardecia-theme="green"] *::-webkit-scrollbar-thumb:hover {
+  background: #62a96c;
+  background-clip: padding-box;
+}
+
+/* The menu capsules use the same clear hover response in both themes. */
+:root[data-ghardecia-theme="green"] .menu-filter-pill {
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+:root[data-ghardecia-theme="green"] .menu-filter-pill:hover:not(.active) {
+  border-color: #91bd98;
+  background: #eaf6ec;
+  color: #365f3d;
+  box-shadow: 0 3px 9px rgba(68, 112, 75, 0.09);
+}
+
+:root[data-ghardecia-theme="green"] .menu-filter-pill:hover:not(.active) span {
+  background: #d6ead9;
+  color: #3f7047;
+}
+
+:root[data-ghardecia-theme="green"] .menu-filter-pill.active:hover {
+  border-color: #2c4730;
+  background: #2c4730;
+  color: #f4fff6;
+  box-shadow: 0 4px 12px rgba(44, 71, 48, 0.16);
+}
+/* === END GREEN STOREFRONT BUTTON, SCROLLBAR & MENU FILTER STATES V1 === */
