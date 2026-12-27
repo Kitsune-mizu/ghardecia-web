@@ -45,6 +45,7 @@ export function AdminPage({ products, reloadProducts, notify }: { products: Prod
   const [statusBusyId, setStatusBusyId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const [cancelOrderTarget, setCancelOrderTarget] = useState<Order | null>(null)
 
   const loadOrders = useCallback(async () => {
     setOrdersLoading(true)
@@ -108,6 +109,21 @@ export function AdminPage({ products, reloadProducts, notify }: { products: Prod
     else { notify('Status pesanan diperbarui.'); await loadOrders() }
   }
 
+  const requestStatusUpdate = (orderId: string, status: OrderStatus) => {
+    if (status === 'cancelled') {
+      const target = orders.find((order) => order.id === orderId) ?? (selectedOrder?.id === orderId ? selectedOrder : null)
+      if (target) setCancelOrderTarget(target)
+      return
+    }
+    void updateStatus(orderId, status)
+  }
+
+  const confirmCancelOrder = async () => {
+    if (!cancelOrderTarget || statusBusyId) return
+    await updateStatus(cancelOrderTarget.id, 'cancelled')
+    setCancelOrderTarget(null)
+  }
+
   const verifyOrder = async (orderId: string) => {
     setVerifyBusy(orderId)
     const { data, error } = await supabase.rpc('verify_order_integrity', { p_order_id: orderId })
@@ -133,10 +149,10 @@ export function AdminPage({ products, reloadProducts, notify }: { products: Prod
       const verifyState = verified[order.id]
       const verifyClass = verifyState === true ? 'is-valid' : verifyState === false ? 'is-invalid' : ''
       const itemsSummary = order.order_items?.map((item) => `${item.quantity}${'\u00d7'} ${item.product_name}`).join(', ')
-      return <div className="table-row" key={order.id}><div className="table-order-cell"><button type="button" className="table-order-id-btn" onClick={() => setSelectedOrder(order)} title="Lihat detail pesanan">{shortOrderId(order.id)}</button><small className="table-customer-meta"><strong>{order.customer_name}</strong> {'\u00b7'} {order.phone}</small>{itemsSummary && <small className="table-items-preview">{itemsSummary}</small>}<small className="table-payment-note">{order.payment_method === 'cod' ? 'COD' : 'Transfer bank'}{order.notes.trim() ? ` ${'\u00b7'} Ada catatan` : ''}</small></div><span className="table-date">{formatDate(order.created_at)}</span><strong className="table-total">{formatRupiah(order.total)}</strong><div className="table-status"><OrderStatusDropdown value={order.status} busy={statusBusyId === order.id} ariaLabel={`Ubah status pesanan ${shortOrderId(order.id)}`} onChange={(nextStatus) => void updateStatus(order.id, nextStatus)} /></div><div className="table-order-actions"><button type="button" className="order-action-btn" onClick={() => setSelectedOrder(order)}><Eye size={13} /><span>Detail</span></button><button type="button" className={`verify-mini ${verifyClass}`} onClick={() => void verifyOrder(order.id)} disabled={verifyBusy === order.id}>{verifyBusy === order.id ? <LoaderCircle size={13} className="spin" /> : verifyState === true ? <CheckCircle2 size={13} /> : <FileCheck2 size={13} />}<small>{verifyState === true ? 'Valid' : verifyState === false ? 'Tidak cocok' : 'Verify hash'}</small></button></div></div>
+      return <div className="table-row" key={order.id}><div className="table-order-cell"><button type="button" className="table-order-id-btn" onClick={() => setSelectedOrder(order)} title="Lihat detail pesanan">{shortOrderId(order.id)}</button><small className="table-customer-meta"><strong>{order.customer_name}</strong> {'\u00b7'} {order.phone}</small>{itemsSummary && <small className="table-items-preview">{itemsSummary}</small>}<small className="table-payment-note">{order.payment_method === 'cod' ? 'COD' : 'Transfer bank'}{order.notes.trim() ? ` ${'\u00b7'} Ada catatan` : ''}</small></div><span className="table-date">{formatDate(order.created_at)}</span><strong className="table-total">{formatRupiah(order.total)}</strong><div className="table-status"><OrderStatusDropdown value={order.status} busy={statusBusyId === order.id} ariaLabel={`Ubah status pesanan ${shortOrderId(order.id)}`} onChange={(nextStatus) => requestStatusUpdate(order.id, nextStatus)} /></div><div className="table-order-actions"><button type="button" className="order-action-btn" onClick={() => setSelectedOrder(order)}><Eye size={13} /><span>Detail</span></button><button type="button" className={`verify-mini ${verifyClass}`} onClick={() => void verifyOrder(order.id)} disabled={verifyBusy === order.id}>{verifyBusy === order.id ? <LoaderCircle size={13} className="spin" /> : verifyState === true ? <CheckCircle2 size={13} /> : <FileCheck2 size={13} />}<small>{verifyState === true ? 'Valid' : verifyState === false ? 'Tidak cocok' : 'Verify hash'}</small></button></div></div>
     })}{!orders.length && <div className="compact-empty">Belum ada pesanan untuk ditampilkan.</div>}</div>}</div>}
     {tab === 'crypto' && <CryptoLab />}
-    </div></div>{createOpen && <ProductModal product={editing} saving={saving} onClose={() => { setCreateOpen(false); setEditing(null) }} onSave={saveProduct} />}{activeOrder && <OrderDetailModal order={activeOrder} statusBusy={statusBusyId === activeOrder.id} verifyBusy={verifyBusy === activeOrder.id} verifyResult={verified[activeOrder.id]} onStatusChange={(status) => void updateStatus(activeOrder.id, status)} onVerify={() => void verifyOrder(activeOrder.id)} onClose={() => setSelectedOrder(null)} notify={notify} />}<ConfirmDialog open={Boolean(deleteTarget)} title="Hapus produk?" description={deleteTarget ? 'Produk “' + deleteTarget.name + '” akan dihapus dari katalog. Tindakan ini tidak dapat dibatalkan.' : ''} confirmLabel="Ya, hapus produk" busyLabel="Menghapus produk..." busy={deleteBusy} variant="danger" icon={Trash2} onConfirm={confirmDeleteProduct} onCancel={() => { if (!deleteBusy) setDeleteTarget(null) }} /></section>
+    </div></div>{createOpen && <ProductModal product={editing} saving={saving} onClose={() => { setCreateOpen(false); setEditing(null) }} onSave={saveProduct} />}{activeOrder && <OrderDetailModal order={activeOrder} statusBusy={statusBusyId === activeOrder.id} verifyBusy={verifyBusy === activeOrder.id} verifyResult={verified[activeOrder.id]} onStatusChange={(status) => requestStatusUpdate(activeOrder.id, status)} onVerify={() => void verifyOrder(activeOrder.id)} onClose={() => setSelectedOrder(null)} notify={notify} />}<ConfirmDialog open={Boolean(deleteTarget)} title="Hapus produk?" description={deleteTarget ? 'Produk “' + deleteTarget.name + '” akan dihapus dari katalog. Tindakan ini tidak dapat dibatalkan.' : ''} confirmLabel="Ya, hapus produk" busyLabel="Menghapus produk..." busy={deleteBusy} variant="danger" icon={Trash2} onConfirm={confirmDeleteProduct} onCancel={() => { if (!deleteBusy) setDeleteTarget(null) }} /><ConfirmDialog open={Boolean(cancelOrderTarget)} title="Batalkan pesanan?" description={cancelOrderTarget ? `Pesanan ${shortOrderId(cancelOrderTarget.id)} atas nama ${cancelOrderTarget.customer_name} akan diubah menjadi Dibatalkan. Pesanan tetap tersimpan di riwayat.` : ''} confirmLabel="Ya, batalkan pesanan" busyLabel="Membatalkan pesanan..." busy={Boolean(cancelOrderTarget && statusBusyId === cancelOrderTarget.id)} variant="danger" icon={X} onConfirm={confirmCancelOrder} onCancel={() => { if (!statusBusyId) setCancelOrderTarget(null) }} /></section>
 }
 
 export function StatCard({ icon: Icon, label, value, note }: { icon: LucideIcon; label: string; value: string; note: string }) {

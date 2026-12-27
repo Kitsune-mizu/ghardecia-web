@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, CircleHelp, FileCheck2, LoaderCircle, LockKey
 import { addPngTextMetadata, compareImageQuality, createImageDifferenceViews, embedLsbMessage, extractLsbPayload, readPngTextMetadata, sha256Hex } from '../lib/crypto-suite'
 import { decryptEncryptedImage, encryptProtectedImage, fetchProtectedImage, listProtectedImages, storeEncryptedImage, type ProtectedImageAsset } from '../lib/secure-media'
 import { clearCryptoHistory, loadCryptoHistory, loadCryptoWorkflow, saveCryptoWorkflow, type CryptoHistoryEntry, type CryptoWorkflowSnapshot } from '../lib/crypto-history'
-import { RefreshButton } from './shared'
+import { ConfirmDialog, RefreshButton } from './shared'
 
 type CryptoTab = 'workflow' | 'inspect' | 'drive'
 
@@ -43,6 +43,8 @@ export function CryptoLab() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
+  const [resetBusy, setResetBusy] = useState(false)
 
   const originalPreview = useMemo(() => workflow.originalBlob ? URL.createObjectURL(workflow.originalBlob) : '', [workflow.originalBlob])
   const stegoPreview = useMemo(() => workflow.stegoBlob ? URL.createObjectURL(workflow.stegoBlob) : '', [workflow.stegoBlob])
@@ -183,15 +185,19 @@ export function CryptoLab() {
   }
 
   const resetAll = async () => {
-    if (!window.confirm('Reset akan menghapus proses aktif dan riwayat Crypto Lab yang tersimpan di browser ini. Lanjutkan?')) return
+    if (resetBusy) return
+    setResetBusy(true)
+    setError('')
     try {
       await clearCryptoHistory()
       setWorkflow(createEmptyCryptoWorkflow())
       setHistory([])
-      setError('')
-      setNotice('Proses dan riwayat lokal sudah direset.')
+      setResetConfirmOpen(false)
+      setNotice('Proses dan riwayat lokal sudah direset. File terenkripsi di Google Drive tetap aman.')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Riwayat tidak dapat direset.')
+    } finally {
+      setResetBusy(false)
     }
   }
 
@@ -205,7 +211,7 @@ export function CryptoLab() {
     <div className="admin-pane crypto-pane">
       <div className="admin-pane-title crypto-title-row">
         <div><span className="eyebrow-mini">GHARDECIA SECURE IMAGE WORKSPACE</span><h2>Crypto Lab · Foto Produk</h2><p>Satu alur kerja dari foto asli sampai file terenkripsi. Metadata, teks tersembunyi, analisis piksel, dan file Drive dikelola terpisah agar mudah diperiksa.</p></div>
-        <button className="button-outline crypto-reset-button" onClick={() => void resetAll()} disabled={!loaded || busy}><X size={15} /> Reset riwayat</button>
+        <button className="button-outline crypto-reset-button" onClick={() => setResetConfirmOpen(true)} disabled={!loaded || busy || resetBusy}><X size={15} /> Reset riwayat</button>
       </div>
       <div className="crypto-persistence-note"><ShieldCheck size={17} /><p><strong>{loaded ? 'Penyimpanan lokal aktif.' : 'Memulihkan riwayat...'}</strong> Proses aktif dan file hasil disimpan di IndexedDB browser ini, bukan di server. Reload halaman tidak menghapusnya; tombol Reset menghapus proses dan riwayat. Ketersediaan tetap mengikuti kebijakan penyimpanan browser/perangkat.</p></div>
       <div className="crypto-tool-nav crypto-tool-nav-three" role="tablist" aria-label="Fitur Crypto Lab">
@@ -285,6 +291,7 @@ export function CryptoLab() {
       {activeTool === 'inspect' && <ImageInspector />}
       {activeTool === 'drive' && <EncryptedDriveLab />}
       <CryptoHistoryPanel history={history} />
+      <ConfirmDialog open={resetConfirmOpen} title="Reset Crypto Lab?" description="Proses aktif dan riwayat yang tersimpan di browser ini akan dihapus. File terenkripsi yang sudah tersimpan di Google Drive tidak akan ikut terhapus." confirmLabel="Ya, reset riwayat" busyLabel="Mereset riwayat..." busy={resetBusy} variant="danger" icon={X} onConfirm={resetAll} onCancel={() => { if (!resetBusy) setResetConfirmOpen(false) }} />
     </div>
   )
 }
