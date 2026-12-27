@@ -1939,17 +1939,19 @@ body::-webkit-scrollbar-corner,
   font-weight: 600;
   transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
-.admin-status-pill span {
+.admin-status-pill .admin-status-count {
   display: inline-grid;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
   place-items: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
+  padding: 0;
+  border-radius: 50%;
   background: #f2ebe0;
-  color: #7d6a56;
+  color: #6f5944;
   font-size: 9.5px;
-  font-weight: 700;
+  font-weight: 800;
+  line-height: 1;
 }
 .admin-status-pill:hover {
   border-color: #ccb8a2;
@@ -1960,7 +1962,7 @@ body::-webkit-scrollbar-corner,
   background: var(--brown);
   color: #fffaf4;
 }
-.admin-status-pill.active span {
+.admin-status-pill.active .admin-status-count {
   background: rgba(255, 250, 244, 0.22);
   color: #fffaf4;
 }
@@ -2146,17 +2148,19 @@ body::-webkit-scrollbar-corner,
   font-weight: 600;
   transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
-.menu-filter-pill span {
+.menu-filter-pill .menu-filter-count {
   display: inline-grid;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
   place-items: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
+  padding: 0;
+  border-radius: 50%;
   background: #f2ebe0;
-  color: #7d6a56;
+  color: #6f5944;
   font-size: 9.5px;
-  font-weight: 700;
+  font-weight: 800;
+  line-height: 1;
 }
 .menu-filter-pill:hover {
   border-color: #ccb8a2;
@@ -2167,7 +2171,7 @@ body::-webkit-scrollbar-corner,
   background: var(--brown);
   color: #fffaf4;
 }
-.menu-filter-pill.active span {
+.menu-filter-pill.active .menu-filter-count {
   background: rgba(255, 250, 244, 0.22);
   color: #fffaf4;
 }
@@ -8617,7 +8621,7 @@ button:focus-visible {
   color: #526f57;
 }
 
-:root[data-ghardecia-theme="green"] .admin-status-pill span {
+:root[data-ghardecia-theme="green"] .admin-status-pill .admin-status-count {
   background: #e0f2e4;
   color: #567d5d;
 }
@@ -8631,7 +8635,7 @@ button:focus-visible {
   color: #f4fff6;
 }
 
-:root[data-ghardecia-theme="green"] .admin-status-pill.active span {
+:root[data-ghardecia-theme="green"] .admin-status-pill.active .admin-status-count {
   background: rgba(244, 255, 246, 0.22);
   color: #f4fff6;
 }
@@ -8672,7 +8676,7 @@ button:focus-visible {
   color: #526f57;
 }
 
-:root[data-ghardecia-theme="green"] .menu-filter-pill span {
+:root[data-ghardecia-theme="green"] .menu-filter-pill .menu-filter-count {
   background: #e0f2e4;
   color: #567d5d;
 }
@@ -8686,7 +8690,7 @@ button:focus-visible {
   color: #f4fff6;
 }
 
-:root[data-ghardecia-theme="green"] .menu-filter-pill.active span {
+:root[data-ghardecia-theme="green"] .menu-filter-pill.active .menu-filter-count {
   background: rgba(244, 255, 246, 0.22);
   color: #f4fff6;
 }
@@ -10092,98 +10096,19 @@ button:focus-visible {
   background-clip: padding-box;
 }
 
-/* The menu capsules use the same clear hover response in both themes. */
-:root[data-ghardecia-theme="green"] .menu-filter-pill {
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease,
-    color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-}
-
-:root[data-ghardecia-theme="green"] .menu-filter-pill:hover:not(.active) {
-  border-color: #91bd98;
-  background: #eaf6ec;
-  color: #365f3d;
-  box-shadow: 0 3px 9px rgba(68, 112, 75, 0.09);
-}
-
-:root[data-ghardecia-theme="green"] .menu-filter-pill:hover:not(.active) span {
-  background: #d6ead9;
-  color: #3f7047;
-}
-
-:root[data-ghardecia-theme="green"] .menu-filter-pill.active:hover {
-  border-color: #2c4730;
-  background: #2c4730;
-  color: #f4fff6;
-  box-shadow: 0 4px 12px rgba(44, 71, 48, 0.16);
-}
 /* === END GREEN STOREFRONT BUTTON, SCROLLBAR & MENU FILTER STATES V1 === */
 
-/* === GREEN MENU FILTER COUNT CONTRAST FIX V1 === */
-/* Keep menu counts readable in the default and selected states, including hover/focus. */
-:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill span,
-:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill:hover span,
-:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill:focus-visible span,
-:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill.active span,
-:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill.active:hover span,
-:root[data-ghardecia-theme="green"] .menu-page-filters .menu-filter-pill.active:focus-visible span {
-  background: #dcefe0 !important;
-  color: #315d38 !important;
-}
-/* === END GREEN MENU FILTER COUNT CONTRAST FIX V1 === */
 
-/* === GREEN MENU TEXT CONTRAST & SHARED SEARCH INPUT BORDER FIX V1 === */
-/* Keep every menu filter label and category readable in the green theme. */
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:hover:not(.active),
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:focus-visible:not(.active) {
-  color: #315d38 !important;
-  font-weight: 700;
-  opacity: 1;
-}
 
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:hover,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:focus-visible {
-  color: #ffffff !important;
-  font-weight: 700;
-  opacity: 1;
-  text-shadow: none;
-}
 
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill span,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:hover span,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:focus-visible span,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active span,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:hover span,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:focus-visible span {
-  background: #dcefe0 !important;
-  color: #244f2d !important;
-  font-weight: 800;
-}
 
-:root[data-ghardecia-theme="green"] .menu-page .category-chip,
-:root[data-ghardecia-theme="green"] .menu-page .category-chip:visited {
-  color: #405f45 !important;
-  opacity: 1;
-  font-weight: 600;
-}
 
-:root[data-ghardecia-theme="green"] .menu-page .category-chip:hover,
-:root[data-ghardecia-theme="green"] .menu-page .category-chip:focus-visible {
-  color: #254f2d !important;
-}
 
-:root[data-ghardecia-theme="green"] .menu-page .category-chip.selected,
-:root[data-ghardecia-theme="green"] .menu-page .category-chip.selected:hover,
-:root[data-ghardecia-theme="green"] .menu-page .category-chip.selected:focus-visible {
-  color: #ffffff !important;
-}
 
-/* The search wrapper keeps its border; its inner input has no border in either theme. */
+
+
+/* === CATALOG FILTER CAPSULES & SEARCH INPUT CLEANUP V2 === */
+/* Keep the search field border on its wrapper; inputs themselves stay borderless in both themes. */
 .catalog-search input,
 .catalog-search input:hover,
 .catalog-search input:focus,
@@ -10203,33 +10128,89 @@ button:focus-visible {
   outline: 0 !important;
   box-shadow: none !important;
 }
-/* === END GREEN MENU TEXT CONTRAST & SHARED SEARCH INPUT BORDER FIX V1 === */
 
+.admin-status-pill,
+.menu-filter-pill {
+  gap: 8px;
+  min-height: 36px;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
 
+.admin-status-pill .admin-status-count,
+.menu-filter-pill .menu-filter-count {
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
 
-/* === GREEN MENU CAPSULE LABEL VISIBILITY FIX V2 === */
-/* Explicit label nodes prevent the menu capsule text from inheriting a washed-out color. */
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill .menu-filter-label,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:hover .menu-filter-label,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:focus-visible .menu-filter-label,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active .menu-filter-label,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:hover .menu-filter-label,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:focus-visible .menu-filter-label {
-  display: inline-block;
-  color: #244f2d !important;
-  -webkit-text-fill-color: #244f2d !important;
-  opacity: 1 !important;
-  visibility: visible !important;
+.admin-status-pill:hover:not(.active),
+.menu-filter-pill:hover:not(.active) {
+  transform: translateY(-1px);
+}
+
+.admin-status-pill:hover:not(.active) .admin-status-count,
+.menu-filter-pill:hover:not(.active) .menu-filter-count {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgba(135, 91, 66, 0.08);
+}
+
+.admin-status-pill.active .admin-status-count,
+.menu-filter-pill.active .menu-filter-count {
+  background: rgba(255, 250, 244, 0.22);
+  color: #fffaf4;
+}
+
+.admin-status-pill.active:hover .admin-status-count,
+.menu-filter-pill.active:hover .menu-filter-count {
+  transform: scale(1.1);
+  background: rgba(255, 250, 244, 0.34);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+}
+
+/* Green palette: stronger labels and a distinct circular count hover. */
+:root[data-ghardecia-theme="green"] .admin-status-pill .admin-status-label,
+:root[data-ghardecia-theme="green"] .menu-filter-pill .menu-filter-label {
+  color: #315d38 !important;
+  -webkit-text-fill-color: #315d38 !important;
+  opacity: 1;
   font-weight: 700;
 }
 
-/* Keep the selected capsule light so its dark label remains clearly readable. */
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:hover,
-:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:focus-visible {
-  border-color: #9bc8a3 !important;
-  background: #dcefe0 !important;
-  color: #244f2d !important;
-  box-shadow: 0 3px 9px rgba(68, 112, 75, 0.09);
+:root[data-ghardecia-theme="green"] .admin-status-pill.active .admin-status-label,
+:root[data-ghardecia-theme="green"] .menu-filter-pill.active .menu-filter-label {
+  color: #f4fff6 !important;
+  -webkit-text-fill-color: #f4fff6 !important;
 }
-/* === END GREEN MENU CAPSULE LABEL VISIBILITY FIX V2 === */
+
+:root[data-ghardecia-theme="green"] .admin-status-pill .admin-status-count,
+:root[data-ghardecia-theme="green"] .menu-filter-pill .menu-filter-count {
+  background: #dcefe0;
+  color: #315d38;
+}
+
+:root[data-ghardecia-theme="green"] .admin-status-pill:hover:not(.active) .admin-status-count,
+:root[data-ghardecia-theme="green"] .menu-filter-pill:hover:not(.active) .menu-filter-count {
+  background: #bfe2c6;
+  color: #244f2d;
+  box-shadow: 0 0 0 3px rgba(66, 135, 73, 0.13);
+}
+
+:root[data-ghardecia-theme="green"] .admin-status-pill.active .admin-status-count,
+:root[data-ghardecia-theme="green"] .menu-filter-pill.active .menu-filter-count {
+  background: rgba(244, 255, 246, 0.22);
+  color: #f4fff6;
+}
+
+:root[data-ghardecia-theme="green"] .admin-status-pill.active:hover .admin-status-count,
+:root[data-ghardecia-theme="green"] .menu-filter-pill.active:hover .menu-filter-count {
+  background: rgba(244, 255, 246, 0.36);
+  color: #ffffff;
+}
+/* === END CATALOG FILTER CAPSULES & SEARCH INPUT CLEANUP V2 === */
