@@ -10205,3 +10205,31 @@ button:focus-visible {
 }
 /* === END GREEN MENU TEXT CONTRAST & SHARED SEARCH INPUT BORDER FIX V1 === */
 
+
+
+/* === GREEN MENU CAPSULE LABEL VISIBILITY FIX V2 === */
+/* Explicit label nodes prevent the menu capsule text from inheriting a washed-out color. */
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill .menu-filter-label,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:hover .menu-filter-label,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:focus-visible .menu-filter-label,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active .menu-filter-label,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:hover .menu-filter-label,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:focus-visible .menu-filter-label {
+  display: inline-block;
+  color: #244f2d !important;
+  -webkit-text-fill-color: #244f2d !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  font-weight: 700;
+}
+
+/* Keep the selected capsule light so its dark label remains clearly readable. */
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:hover,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:focus-visible {
+  border-color: #9bc8a3 !important;
+  background: #dcefe0 !important;
+  color: #244f2d !important;
+  box-shadow: 0 3px 9px rgba(68, 112, 75, 0.09);
+}
+/* === END GREEN MENU CAPSULE LABEL VISIBILITY FIX V2 === */

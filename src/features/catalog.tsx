@@ -396,7 +396,7 @@ export function AdminProductsPreviewPage({ products, loading, onReload }: {
       <div className="admin-preview-toolbar">
         <div className="admin-preview-statuses" role="tablist" aria-label="Filter status produk">
           <button type="button" className={statusFilter === 'all' ? 'admin-status-pill active' : 'admin-status-pill'} onClick={() => setStatusFilter('all')}>
-            Semua <span>{counts.all}</span>
+            <span className="menu-filter-label">Semua</span> <span>{counts.all}</span>
           </button>
           <button type="button" className={statusFilter === 'visible' ? 'admin-status-pill active' : 'admin-status-pill'} onClick={() => setStatusFilter('visible')}>
             Tampil <span>{counts.visible}</span>
@@ -663,10 +663,10 @@ export function MenuPage({ products, loading, onReload, onAdd, onInspect, onBack
             Semua <span>{counts.all}</span>
           </button>
           <button type="button" className={statusFilter === 'featured' ? 'menu-filter-pill active' : 'menu-filter-pill'} onClick={() => setStatusFilter('featured')}>
-            Favorit <span>{counts.featured}</span>
+            <span className="menu-filter-label">Favorit</span> <span>{counts.featured}</span>
           </button>
           <button type="button" className={statusFilter === 'ready' ? 'menu-filter-pill active' : 'menu-filter-pill'} onClick={() => setStatusFilter('ready')}>
-            Tersedia <span>{counts.ready}</span>
+            <span className="menu-filter-label">Tersedia</span> <span>{counts.ready}</span>
           </button>
         </div>
         <div className="catalog-controls">
