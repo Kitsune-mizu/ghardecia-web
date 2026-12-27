@@ -88,6 +88,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [authReady, setAuthReady] = useState(false)
+  const [bootMinimumElapsed, setBootMinimumElapsed] = useState(false)
   const [products, setProducts] = useState<Product[]>([])
   const [productsLoading, setProductsLoading] = useState(true)
   const [cart, setCart] = useState<CartLine[]>(() => {
@@ -167,13 +168,26 @@ function App() {
   }, [notify])
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setBootMinimumElapsed(true), 1500)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
     let alive = true
     const init = async () => {
-      const { data } = await supabase.auth.getSession()
-      if (!alive) return
-      setSession(data.session)
-      if (data.session?.user) await loadProfile(data.session.user.id)
-      if (alive) setAuthReady(true)
+      try {
+        const { data } = await supabase.auth.getSession()
+        if (!alive) return
+        setSession(data.session)
+        if (data.session?.user) await loadProfile(data.session.user.id)
+      } catch {
+        if (alive) {
+          setSession(null)
+          setProfile(null)
+        }
+      } finally {
+        if (alive) setAuthReady(true)
+      }
     }
     void init()
     const { data: authListener } = supabase.auth.onAuthStateChange((_event: string, nextSession: Session | null) => {
@@ -695,7 +709,7 @@ function App() {
       {!hideSiteChrome && checkoutOpen && <CheckoutModal cart={cart} subtotal={cartSubtotal} fee={cartSubtotal >= 150000 ? 0 : deliveryFee} pending={pending} onClose={() => setCheckoutOpen(false)} onSubmit={placeOrder} />}
       <ConfirmDialog open={logoutConfirmOpen} title="Keluar dari akun?" description="Kamu akan keluar dari sesi Ghardecia pada perangkat ini. Lanjutkan?" confirmLabel="Ya, keluar" busyLabel="Sedang keluar..." busy={logoutPending} variant="neutral" icon={LogOut} onConfirm={confirmSignOut} onCancel={() => { if (!logoutPending) setLogoutConfirmOpen(false) }} />
       {toast && <div className={`toast toast-${toast.tone}`} role={toast.tone === 'error' ? 'alert' : 'status'} aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}><span className="toast-icon">{toast.tone === 'success' ? <CheckCircle2 size={17} /> : toast.tone === 'error' ? <CircleHelp size={17} /> : <Sparkles size={17} />}</span>{toast.message}<button onClick={() => setToast(null)} aria-label="Tutup"><X size={15} /></button></div>}
-      {!authReady && <div className="boot-overlay"><div className="boot-mark"><Wheat size={26} /></div><span>ghardecia</span><LoaderCircle size={19} className="spin" /></div>}
+      {(!authReady || !bootMinimumElapsed) && <div className="boot-overlay" role="status" aria-live="polite"><div className="boot-mark"><Wheat size={26} /></div><span>ghardecia</span><LoaderCircle size={19} className="spin" /><small>Menyiapkan pengalaman terbaik untukmu</small></div>}
     </div>
   )
 }

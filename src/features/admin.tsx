@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type FormEvent } from 'react'
 import { ArrowRight, Banknote, CakeSlice, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, FileCheck2, LoaderCircle, LockKeyhole, Package, Plus, Search, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Trash2, Eye, ImagePlus, X, type LucideIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
