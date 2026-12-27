@@ -97,6 +97,31 @@ export async function listProtectedImages(limit = 100, offset = 0): Promise<Prot
   return result.assets ?? []
 }
 
+
+export async function deleteProtectedImage(assetId: string): Promise<void> {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new Error('Sesi admin berakhir. Silakan login kembali.')
+
+  const response = await fetch(functionUrl, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      apikey: publicKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ action: 'delete', asset_id: assetId }),
+  })
+  if (!response.ok) {
+    let message = 'Gagal menghapus aset Drive (' + response.status + ').'
+    try {
+      const body = await response.clone().json() as { error?: string; message?: string }
+      message = body.error || body.message || message
+    } catch { /* keep the HTTP fallback */ }
+    throw new Error(message)
+  }
+}
+
 export async function fetchProtectedImage(assetId: string): Promise<string> {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token

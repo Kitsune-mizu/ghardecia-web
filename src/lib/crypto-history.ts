@@ -54,6 +54,7 @@ export interface CryptoHistoryEntry {
   outputName: string
   stage: 'embed' | 'encrypt'
   driveStored: boolean
+  driveAssetId?: string
   hiddenText: string
   description: string
 }
@@ -118,6 +119,7 @@ export async function saveCryptoWorkflow(snapshot: CryptoWorkflowSnapshot): Prom
           outputName: snapshot.outputName,
           stage: snapshot.stage,
           driveStored: Boolean(snapshot.driveAsset),
+          driveAssetId: snapshot.driveAsset?.id,
           hiddenText: snapshot.hiddenText,
           description: snapshot.description,
         }
@@ -142,6 +144,72 @@ export async function clearCryptoHistory(): Promise<void> {
       transaction.oncomplete = () => resolve()
       transaction.onerror = () => reject(transaction.error ?? new Error('Gagal menghapus riwayat.'))
       transaction.onabort = () => reject(transaction.error ?? new Error('Penghapusan riwayat dibatalkan.'))
+    })
+  } finally { db.close() }
+}
+
+
+export async function deleteCryptoHistoryEntry(entryId: string): Promise<void> {
+  const db = await openDatabase()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STORE, 'readwrite')
+      const store = transaction.objectStore(STORE)
+      const historyRequest = store.get('history')
+      const activeRequest = store.get('active')
+      let historyReady = false
+      let activeReady = false
+
+      const commitChanges = () => {
+        if (!historyReady || !activeReady) return
+        const entries = (historyRequest.result?.value as CryptoHistoryEntry[] | undefined) ?? []
+        store.put({ key: 'history', value: entries.filter((entry) => entry.id !== entryId) })
+        const active = activeRequest.result?.value as CryptoWorkflowSnapshot | undefined
+        if (active?.id === entryId) store.delete('active')
+      }
+
+      historyRequest.onsuccess = () => { historyReady = true; commitChanges() }
+      activeRequest.onsuccess = () => { activeReady = true; commitChanges() }
+      historyRequest.onerror = () => transaction.abort()
+      activeRequest.onerror = () => transaction.abort()
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error ?? new Error('Gagal menghapus catatan riwayat.'))
+      transaction.onabort = () => reject(transaction.error ?? new Error('Penghapusan catatan riwayat dibatalkan.'))
+    })
+  } finally { db.close() }
+}
+
+export async function removeCryptoHistoryForAsset(assetId: string): Promise<void> {
+  const db = await openDatabase()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STORE, 'readwrite')
+      const store = transaction.objectStore(STORE)
+      const historyRequest = store.get('history')
+      const activeRequest = store.get('active')
+      let historyReady = false
+      let activeReady = false
+
+      const commitChanges = () => {
+        if (!historyReady || !activeReady) return
+        const entries = (historyRequest.result?.value as CryptoHistoryEntry[] | undefined) ?? []
+        store.put({ key: 'history', value: entries.filter((entry) => entry.driveAssetId !== assetId) })
+        const active = activeRequest.result?.value as CryptoWorkflowSnapshot | undefined
+        if (active?.driveAsset?.id === assetId) {
+          store.put({
+            key: 'active',
+            value: { ...active, driveAsset: null, updatedAt: new Date().toISOString() },
+          })
+        }
+      }
+
+      historyRequest.onsuccess = () => { historyReady = true; commitChanges() }
+      activeRequest.onsuccess = () => { activeReady = true; commitChanges() }
+      historyRequest.onerror = () => transaction.abort()
+      activeRequest.onerror = () => transaction.abort()
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error ?? new Error('Gagal menyinkronkan riwayat aset.'))
+      transaction.onabort = () => reject(transaction.error ?? new Error('Sinkronisasi riwayat aset dibatalkan.'))
     })
   } finally { db.close() }
 }

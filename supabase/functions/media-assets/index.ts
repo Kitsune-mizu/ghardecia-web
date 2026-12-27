@@ -491,9 +491,27 @@ async function handlePost(request: Request): Promise<Response> {
   if (body.action === 'delete') {
     const assetId = String(body.asset_id ?? '')
     const asset = await getAsset(assetId)
+
+    if (PUBLIC_MARKETING_ASSET_IDS.has(assetId)) {
+      throw new HttpError(409, 'Aset ini sedang digunakan pada gambar Hero atau Cerita Kami. Ganti aset di website terlebih dahulu sebelum menghapusnya.')
+    }
+
+    const { data: linkedProduct, error: productError } = await adminDb
+      .from('products')
+      .select('id')
+      .eq('image_url', `ghardecia-asset:${assetId}`)
+      .limit(1)
+      .maybeSingle()
+    if (productError) throw new HttpError(500, 'Gagal memeriksa penggunaan aset pada produk.')
+    if (linkedProduct) {
+      throw new HttpError(409, 'Aset ini masih digunakan oleh produk. Ganti foto produk tersebut terlebih dahulu sebelum menghapus aset.')
+    }
+
+    // Drive deletion is idempotent (404 is treated as already deleted).
+    // Keep the metadata row if Drive deletion fails so the admin can retry.
     await driveDelete(asset.drive_file_id)
     const { error } = await adminDb.from('product_image_assets').delete().eq('id', assetId)
-    if (error) throw new HttpError(500, 'File Drive terhapus, tetapi metadata database gagal dihapus.')
+    if (error) throw new HttpError(500, 'File Drive sudah terhapus, tetapi metadata database gagal dihapus. Muat ulang galeri dan coba sinkronkan kembali.')
     return json({ success: true })
   }
 
