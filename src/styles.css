@@ -113,8 +113,8 @@ a { color: inherit; text-decoration: none; }
 .category-chip:hover { border-color: #b89c83; color: #70523d; }
 .category-chip.selected { background: #47382c; border-color: #47382c; color: #fff8ef; box-shadow: 0 5px 14px #3d302519; }
 .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 20px; }
-.product-card { min-width: 0; border: 1px solid var(--line); border-radius: 5px; background: transparent; animation: rise-in .5s both; }
-.product-image-wrap { height: 228px; position: relative; overflow: hidden; border-radius: 5px; background: #eee6da; }
+.product-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--white); animation: rise-in .5s both; }
+.product-image-wrap { height: 228px; position: relative; overflow: hidden; margin: 8px 8px 0; border-radius: 7px; background: #eee6da; }
 .product-image-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform .65s cubic-bezier(.2,.6,.2,1); }
 .product-card:hover .product-image-wrap img { transform: scale(1.07); }
 .product-image-fallback {
@@ -159,13 +159,13 @@ a { color: inherit; text-decoration: none; }
 .quick-add { position: absolute; right: 12px; bottom: 12px; width: 37px; height: 37px; display: grid; place-items: center; border: 0; border-radius: 50%; color: #fff; background: #73523b; box-shadow: 0 5px 15px #20180e2b; transition: transform .2s, background .2s; }
 .quick-add:hover:not(:disabled) { background: #a56d4d; transform: rotate(90deg); }
 .sold-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: #2f271d85; color: white; font-family: var(--serif); font-style: italic; font-size: 22px; }
-.product-content { padding: 16px 1px 0; }
+.product-content { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; padding: 12px 14px 14px; }
 .product-category { font-size: 9px; text-transform: uppercase; letter-spacing: .13em; color: #aa8565; font-weight: 700; }
 .product-name-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 6px; }
 .product-name-row h3 { font-family: var(--serif); font-size: 18px; line-height: 1.2; font-weight: 600; margin: 0; letter-spacing: -.02em; }
 .product-price { color: #9b694c; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .product-content > p { min-height: 36px; margin: 8px 0 13px; color: #92877c; font-size: 10px; line-height: 1.7; }
-.product-bottom { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #ebe3d9; padding-top: 11px; }
+.product-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: auto; border-top: 1px solid #ebe3d9; padding-top: 11px; }
 .product-bottom > span { color: #9a8e81; font-size: 9px; }
 .stock-dot { width: 6px; height: 6px; display: inline-block; margin: 0 3px 1px 0; border-radius: 50%; background: #83a17a; }
 .product-bottom button { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: #876044; font-size: 10px; font-weight: 700; transition: gap .2s; }
@@ -1194,8 +1194,8 @@ textarea:focus-visible,
 .category-row { gap: 8px; margin: 24px 0 20px; }
 .category-chip { padding: 7px 14px; font-size: 11px; transition: all 0.22s var(--ease-smooth); }
 .product-grid { gap: 24px 18px; }
-.product-card { transition: transform 0.28s var(--ease-smooth); }
-.product-card:hover { transform: translateY(-2px); }
+.product-card { transition: transform 0.28s var(--ease-smooth), border-color 0.2s ease, box-shadow 0.2s ease; }
+.product-card:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgba(76, 53, 34, 0.07); }
 .product-image-wrap { height: 192px; cursor: pointer; }
 .quick-add { position: absolute; z-index: 2; width: 33px; height: 33px; }
 .product-title-button { padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
@@ -10883,3 +10883,11 @@ button:focus-visible {
   }
 }
 /* === END CRYPTO PIXEL DIFFERENCE ZOOM & PAN V1 === */
+
+
+/* === PRODUCT CARD FRAME REFINEMENT V1 === */
+/* Give the green cards the same subtle lift as the warm cards without changing their layout. */
+:root[data-ghardecia-theme="green"] .product-card:hover {
+  box-shadow: 0 9px 22px rgba(38, 86, 48, 0.07);
+}
+/* === END PRODUCT CARD FRAME REFINEMENT V1 === */
