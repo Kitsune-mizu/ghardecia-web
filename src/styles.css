@@ -10134,3 +10134,74 @@ button:focus-visible {
   color: #315d38 !important;
 }
 /* === END GREEN MENU FILTER COUNT CONTRAST FIX V1 === */
+
+/* === GREEN MENU TEXT CONTRAST & SHARED SEARCH INPUT BORDER FIX V1 === */
+/* Keep every menu filter label and category readable in the green theme. */
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:hover:not(.active),
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:focus-visible:not(.active) {
+  color: #315d38 !important;
+  font-weight: 700;
+  opacity: 1;
+}
+
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:hover,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:focus-visible {
+  color: #ffffff !important;
+  font-weight: 700;
+  opacity: 1;
+  text-shadow: none;
+}
+
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill span,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:hover span,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill:focus-visible span,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active span,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:hover span,
+:root[data-ghardecia-theme="green"] .menu-page .menu-filter-pill.active:focus-visible span {
+  background: #dcefe0 !important;
+  color: #244f2d !important;
+  font-weight: 800;
+}
+
+:root[data-ghardecia-theme="green"] .menu-page .category-chip,
+:root[data-ghardecia-theme="green"] .menu-page .category-chip:visited {
+  color: #405f45 !important;
+  opacity: 1;
+  font-weight: 600;
+}
+
+:root[data-ghardecia-theme="green"] .menu-page .category-chip:hover,
+:root[data-ghardecia-theme="green"] .menu-page .category-chip:focus-visible {
+  color: #254f2d !important;
+}
+
+:root[data-ghardecia-theme="green"] .menu-page .category-chip.selected,
+:root[data-ghardecia-theme="green"] .menu-page .category-chip.selected:hover,
+:root[data-ghardecia-theme="green"] .menu-page .category-chip.selected:focus-visible {
+  color: #ffffff !important;
+}
+
+/* The search wrapper keeps its border; its inner input has no border in either theme. */
+.catalog-search input,
+.catalog-search input:hover,
+.catalog-search input:focus,
+.catalog-search input:focus-visible,
+.catalog-search input:active {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  appearance: none;
+}
+
+.catalog-search:focus-within input,
+.catalog-search:focus-within input:hover,
+.catalog-search:focus-within input:focus {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+/* === END GREEN MENU TEXT CONTRAST & SHARED SEARCH INPUT BORDER FIX V1 === */
+
