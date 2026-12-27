@@ -6599,3 +6599,133 @@ button:focus-visible {
   }
 }
 /* === GHARDECIA CRYPTO ASSET AND HISTORY DELETE CONTROLS V1 END === */
+
+
+/* === GHARDECIA ADMIN PRODUCT SEARCH & ALPHABETICAL ORDER V1 === */
+.admin-product-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: -8px 0 14px;
+}
+
+.admin-product-search {
+  width: min(100%, 430px);
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 11px 0 13px;
+  border: 1px solid #e6ddd1;
+  border-radius: 7px;
+  background: #fffdf9;
+  color: #987b5f;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+
+.admin-product-search:focus-within {
+  border-color: #b99b7d;
+  background: #fffefa;
+  box-shadow: 0 0 0 3px rgba(185, 155, 125, .12);
+}
+
+.admin-product-search > svg {
+  flex: 0 0 auto;
+  color: #a18b74;
+}
+
+.admin-product-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #5c4938;
+  font: inherit;
+  font-size: 11px;
+  box-shadow: none !important;
+}
+
+.admin-product-search input::placeholder {
+  color: #b0a396;
+}
+
+.admin-product-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.admin-product-search > button {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #9b8875;
+}
+
+.admin-product-search > button:hover:not(:disabled) {
+  background: #f2ebe1;
+  color: #71553e;
+}
+
+.admin-product-search > button:disabled {
+  opacity: .25;
+  cursor: default;
+}
+
+.admin-product-result-count {
+  color: #9a8b7b;
+  font-size: 9px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.admin-product-empty {
+  min-height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  padding: 26px 18px;
+  color: #a38b72;
+  text-align: center;
+}
+
+.admin-product-empty > strong {
+  color: #6c5947;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.admin-product-empty > span {
+  color: #9b8e81;
+  font-size: 10px;
+}
+
+@media (max-width: 760px) {
+  .admin-product-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: -4px;
+  }
+
+  .admin-product-search {
+    width: 100%;
+  }
+
+  .admin-product-result-count {
+    white-space: normal;
+  }
+}
+/* === END GHARDECIA ADMIN PRODUCT SEARCH & ALPHABETICAL ORDER V1 === */
