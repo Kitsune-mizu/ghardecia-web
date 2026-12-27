@@ -10309,3 +10309,70 @@ button:focus-visible {
   transform: scale(1.08);
 }
 /* === END CATALOG FILTER ACTIVE HOVER COLOR FIX V3 === */
+
+
+/* === ADMIN PRODUCT EDITOR SCROLLBAR & SEARCH INPUT FIX V1 === */
+/* Product editor: explicitly theme the inner form scrollbar in Chromium and Firefox. */
+.product-modal.product-editor-modal .product-edit-body {
+  scrollbar-color: #cbb79f transparent;
+}
+
+.product-modal.product-editor-modal .product-edit-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.product-modal.product-editor-modal .product-edit-body::-webkit-scrollbar-thumb {
+  border: 0;
+  border-radius: 999px;
+  background: #cbb79f;
+  background-clip: padding-box;
+}
+
+.product-modal.product-editor-modal .product-edit-body::-webkit-scrollbar-thumb:hover {
+  background: #a98262;
+}
+
+:root[data-ghardecia-theme="green"] .product-modal.product-editor-modal .product-edit-body {
+  scrollbar-color: #9fcba7 transparent;
+}
+
+:root[data-ghardecia-theme="green"] .product-modal.product-editor-modal .product-edit-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:root[data-ghardecia-theme="green"] .product-modal.product-editor-modal .product-edit-body::-webkit-scrollbar-thumb {
+  border: 0;
+  border-radius: 999px;
+  background: #9fcba7;
+  background-clip: padding-box;
+}
+
+:root[data-ghardecia-theme="green"] .product-modal.product-editor-modal .product-edit-body::-webkit-scrollbar-thumb:hover {
+  background: #62a96c;
+}
+
+/* Admin product search: keep the outer search field border, remove every inner input border. */
+.admin-product-search input,
+.admin-product-search input:hover,
+.admin-product-search input:focus,
+.admin-product-search input:focus-visible,
+.admin-product-search input:active {
+  min-width: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
+
+.admin-product-search:focus-within input,
+.admin-product-search:focus-within input:hover,
+.admin-product-search:focus-within input:focus,
+.admin-product-search:focus-within input:focus-visible {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+/* === END ADMIN PRODUCT EDITOR SCROLLBAR & SEARCH INPUT FIX V1 === */
