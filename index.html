@@ -28,19 +28,12 @@
         overflow-y: scroll !important;
         scrollbar-color: transparent transparent;
         -ms-overflow-style: auto;
-      }
-      html.app-booting::-webkit-scrollbar {
-        width: 15px;
-        height: 15px;
+        overscroll-behavior: none;
       }
       html.app-booting::-webkit-scrollbar-track,
       html.app-booting::-webkit-scrollbar-thumb {
-        background: transparent;
+        background-color: transparent;
         border-color: transparent;
-      }
-      html.app-booting body {
-        overflow: hidden !important;
-        overscroll-behavior: none;
       }
       html[data-ghardecia-theme="green"],
       html[data-ghardecia-theme="green"] body {
