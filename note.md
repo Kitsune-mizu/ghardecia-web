@@ -56,3 +56,8 @@ cd A:\ghardecia-bakery
 $supabase = Join-Path $env:USERPROFILE 'scoop\shims\supabase.exe'
 Test-Path $supabase
 & $supabase functions serve media-assets --env-file supabase/functions/media-assets/.env
+
+npx supabase db push --remote
+npx supabase migration list --remote
+cd A:\ghardecia-bakery
+npx supabase functions deploy media-assets
