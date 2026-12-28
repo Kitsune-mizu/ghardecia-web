@@ -33,8 +33,12 @@ function isHashPage(value: Page): value is HashPage {
 function App() {
   const [page, setPage] = useState<Page>(() => readPageFromHash() ?? 'shop')
   const mainContentRef = useRef<HTMLElement | null>(null)
+  const animatedPageRef = useRef<Page | null>(null)
 
   useEffect(() => {
+    const previousPage = animatedPageRef.current
+    animatedPageRef.current = page
+    if (previousPage === null || previousPage === page) return
     const element = mainContentRef.current
     if (!element || typeof element.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     // Anchor navigation scrolls while the page content is being replaced.
@@ -171,6 +175,21 @@ function App() {
     const timer = window.setTimeout(() => setBootMinimumElapsed(true), 1500)
     return () => window.clearTimeout(timer)
   }, [])
+
+  useEffect(() => {
+    if (!authReady || !bootMinimumElapsed) return
+    const overlay = document.getElementById('app-boot-overlay')
+    if (!overlay) return
+    let removeTimer = 0
+    const frame = window.requestAnimationFrame(() => {
+      overlay.classList.add('is-hidden')
+      removeTimer = window.setTimeout(() => overlay.remove(), 480)
+    })
+    return () => {
+      window.cancelAnimationFrame(frame)
+      if (removeTimer) window.clearTimeout(removeTimer)
+    }
+  }, [authReady, bootMinimumElapsed])
 
   useEffect(() => {
     let alive = true
@@ -710,7 +729,6 @@ function App() {
       {!hideSiteChrome && checkoutOpen && <CheckoutModal cart={cart} subtotal={cartSubtotal} fee={cartSubtotal >= 150000 ? 0 : deliveryFee} pending={pending} onClose={() => setCheckoutOpen(false)} onSubmit={placeOrder} />}
       <ConfirmDialog open={logoutConfirmOpen} title="Keluar dari akun?" description="Kamu akan keluar dari sesi Ghardecia pada perangkat ini. Lanjutkan?" confirmLabel="Ya, keluar" busyLabel="Sedang keluar..." busy={logoutPending} variant="neutral" icon={LogOut} onConfirm={confirmSignOut} onCancel={() => { if (!logoutPending) setLogoutConfirmOpen(false) }} />
       {toast && <div className={`toast toast-${toast.tone}`} role={toast.tone === 'error' ? 'alert' : 'status'} aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}><span className="toast-icon">{toast.tone === 'success' ? <CheckCircle2 size={17} /> : toast.tone === 'error' ? <CircleHelp size={17} /> : <Sparkles size={17} />}</span>{toast.message}<button onClick={() => setToast(null)} aria-label="Tutup"><X size={15} /></button></div>}
-      {(!authReady || !bootMinimumElapsed) && <div className="boot-overlay" role="status" aria-live="polite"><div className="boot-mark"><Wheat size={26} /></div><span>ghardecia</span><LoaderCircle size={19} className="spin" /><small>Menyiapkan pengalaman terbaik untukmu</small></div>}
     </div>
   )
 }
