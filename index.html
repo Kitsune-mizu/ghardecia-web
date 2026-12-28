@@ -93,19 +93,35 @@
       #app-boot-overlay .app-boot-mark {
         width: 58px;
         height: 58px;
+        min-width: 58px;
+        min-height: 58px;
+        max-width: 58px;
+        max-height: 58px;
         flex: 0 0 58px;
         display: grid;
         place-items: center;
+        box-sizing: border-box;
         border: 1px solid #cbb69d;
         border-radius: 50%;
         background: #f6f0e7;
         color: #8a684a;
+        transform: none;
+        animation: none;
+        transition: none;
       }
       #app-boot-overlay .app-boot-mark svg {
         display: block;
         width: 26px;
         height: 26px;
+        min-width: 26px;
+        min-height: 26px;
+        max-width: 26px;
+        max-height: 26px;
         flex: 0 0 26px;
+        box-sizing: border-box;
+        transform: none;
+        animation: none;
+        transition: none;
       }
       #app-boot-overlay .app-boot-word {
         display: flex;
