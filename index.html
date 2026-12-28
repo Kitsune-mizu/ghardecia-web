@@ -2,6 +2,17 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (() => {
+        try {
+          const savedTheme = window.localStorage.getItem('ghardecia_theme')
+          document.documentElement.dataset.ghardeciaTheme = savedTheme === 'green' ? 'green' : 'warm'
+        } catch {
+          document.documentElement.dataset.ghardeciaTheme = 'warm'
+        }
+        document.documentElement.style.colorScheme = 'light'
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#faf8f4" />
     <meta name="description" content="Ghardecia Bakery menyajikan roti lembut bertabur keju dan donat dengan aneka topping seperti meses, cokelat, kacang, dan gula salju, serta pilihan krim matcha dan kopi." />
