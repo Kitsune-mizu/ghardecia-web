@@ -117,7 +117,7 @@ export function ImageWithPlaceholder({
       className={`image-loading-frame ${className} ${status === 'loaded' ? 'is-loaded' : ''} ${status === 'error' ? 'is-failed' : ''}`}
       aria-busy={status === 'loading'}
     >
-      {status === 'loading' && (
+      {status !== 'error' && (
         <span className="image-loading-skeleton" aria-hidden="true">
           <span />
         </span>
