@@ -11098,3 +11098,63 @@ button:focus-visible {
   box-shadow: none !important;
   background: transparent !important;
 }
+
+/* Development-only demo login credentials */
+.auth-standalone-shell .auth-demo-credentials {
+  width: 100%;
+  margin-top: 11px;
+  overflow: hidden;
+  border: 1px solid #e9e2d8;
+  border-radius: 7px;
+  background: #fffefa;
+}
+.auth-standalone-shell .auth-demo-credentials table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+  font-size: 9px;
+}
+.auth-standalone-shell .auth-demo-credentials th,
+.auth-standalone-shell .auth-demo-credentials td {
+  padding: 8px 7px;
+  border-bottom: 1px solid #eee7de;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.auth-standalone-shell .auth-demo-credentials th {
+  background: #f7f2ea;
+  color: #8a735d;
+  font-size: 8px;
+  font-weight: 700;
+}
+.auth-standalone-shell .auth-demo-credentials th:first-child,
+.auth-standalone-shell .auth-demo-credentials td:first-child { width: 17%; }
+.auth-standalone-shell .auth-demo-credentials th:nth-child(2),
+.auth-standalone-shell .auth-demo-credentials td:nth-child(2) { width: 41%; }
+.auth-standalone-shell .auth-demo-credentials th:nth-child(3),
+.auth-standalone-shell .auth-demo-credentials td:nth-child(3) { width: 42%; }
+.auth-standalone-shell .auth-demo-credentials td code {
+  color: #594a3b;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 8px;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.auth-standalone-shell .auth-demo-credentials tbody tr:last-child td { border-bottom: 0; }
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credentials {
+  border-color: #dceee0;
+  background: #fafffc;
+}
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credentials th {
+  border-color: #dceee0;
+  background: #edf8ef;
+  color: #527a59;
+}
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credentials td {
+  border-color: #e5f1e7;
+}
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credentials td code {
+  color: #385b3d;
+}
