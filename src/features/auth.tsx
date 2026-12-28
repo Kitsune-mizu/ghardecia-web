@@ -18,7 +18,7 @@ export function LoginPage({ onSuccess, notify }: { onSuccess: (profile: Profile)
   const copyDemoCredentials = async (role: 'admin' | 'customer', demoEmail: string, demoPassword: string) => {
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard tidak tersedia')
-      await navigator.clipboard.writeText(`Email: ${demoEmail}\\nPassword: ${demoPassword}`)
+      await navigator.clipboard.writeText(`Email: ${demoEmail}\nPassword: ${demoPassword}`)
       setCopiedRole(role)
       window.setTimeout(() => setCopiedRole((current) => current === role ? null : current), 1600)
       notify(`Kredensial ${role === 'admin' ? 'Admin' : 'Customer'} berhasil disalin.`, 'success')
