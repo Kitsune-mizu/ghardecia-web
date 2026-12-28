@@ -10023,6 +10023,43 @@ button:focus-visible {
 }
 /* === END GHARDECIA STOREFRONT SCROLL & CART STABILITY V1 === */
 
+/* Keep cart product thumbnails compact; ProductImage renders a wrapper around the img. */
+.cart-drawer .drawer-item > .image-loading-frame {
+  position: relative;
+  display: block;
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  min-height: 50px;
+  max-width: 50px;
+  max-height: 50px;
+  flex: 0 0 50px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 4px;
+}
+
+.cart-drawer .drawer-item > .image-loading-frame > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+}
+
+.cart-drawer .drawer-item > .image-loading-frame > .product-image-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+/* === END CART ITEM THUMBNAIL SIZE FIX === */
+
+
 
 
 
