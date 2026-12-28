@@ -11024,3 +11024,15 @@ button:focus-visible {
     transition: none;
   }
 }
+
+/* Auth: remove panel dividers and all frame/card shadows in both themes. */
+.auth-standalone-shell .auth-section,
+.auth-standalone-shell .auth-art,
+.auth-standalone-shell .auth-art-image,
+.auth-standalone-shell .auth-art-image .image-loading-frame,
+.auth-standalone-shell .auth-art-image img,
+.auth-standalone-shell .auth-form-wrap {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
