@@ -11099,62 +11099,81 @@ button:focus-visible {
   background: transparent !important;
 }
 
-/* Development-only demo login credentials */
+/* Compact, copyable development credentials */
 .auth-standalone-shell .auth-demo-credentials {
+  display: flex;
   width: 100%;
-  margin-top: 11px;
-  overflow: hidden;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 12px;
+}
+.auth-standalone-shell .auth-demo-credential-row {
+  display: grid;
+  min-width: 0;
+  min-height: 38px;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
   border: 1px solid #e9e2d8;
   border-radius: 7px;
   background: #fffefa;
+  box-sizing: border-box;
 }
-.auth-standalone-shell .auth-demo-credentials table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  text-align: left;
+.auth-standalone-shell .auth-demo-credential-row > strong {
+  color: #75604b;
   font-size: 9px;
-}
-.auth-standalone-shell .auth-demo-credentials th,
-.auth-standalone-shell .auth-demo-credentials td {
-  padding: 8px 7px;
-  border-bottom: 1px solid #eee7de;
-  vertical-align: middle;
-  overflow-wrap: anywhere;
-}
-.auth-standalone-shell .auth-demo-credentials th {
-  background: #f7f2ea;
-  color: #8a735d;
-  font-size: 8px;
   font-weight: 700;
 }
-.auth-standalone-shell .auth-demo-credentials th:first-child,
-.auth-standalone-shell .auth-demo-credentials td:first-child { width: 17%; }
-.auth-standalone-shell .auth-demo-credentials th:nth-child(2),
-.auth-standalone-shell .auth-demo-credentials td:nth-child(2) { width: 41%; }
-.auth-standalone-shell .auth-demo-credentials th:nth-child(3),
-.auth-standalone-shell .auth-demo-credentials td:nth-child(3) { width: 42%; }
-.auth-standalone-shell .auth-demo-credentials td code {
+.auth-standalone-shell .auth-demo-credential-values {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.auth-standalone-shell .auth-demo-credential-values code {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
   color: #594a3b;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 8px;
-  line-height: 1.45;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.auth-standalone-shell .auth-demo-credentials tbody tr:last-child td { border-bottom: 0; }
-:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credentials {
+.auth-standalone-shell .auth-demo-credential-row > button {
+  display: inline-flex;
+  min-width: 48px;
+  min-height: 26px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 7px;
+  border: 1px solid #e5dbcd;
+  border-radius: 5px;
+  background: #f7f2ea;
+  color: #765b40;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.auth-standalone-shell .auth-demo-credential-row > button:hover {
+  background: #f0e7da;
+}
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credential-row {
   border-color: #dceee0;
   background: #fafffc;
 }
-:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credentials th {
-  border-color: #dceee0;
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credential-row > strong,
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credential-values code {
+  color: #3f6846;
+}
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credential-row > button {
+  border-color: #d3e8d6;
   background: #edf8ef;
-  color: #527a59;
+  color: #47764e;
 }
-:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credentials td {
-  border-color: #e5f1e7;
-}
-:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credentials td code {
-  color: #385b3d;
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-demo-credential-row > button:hover {
+  background: #e3f3e6;
 }
