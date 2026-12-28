@@ -183,7 +183,7 @@ function App() {
     let removeTimer = 0
     const frame = window.requestAnimationFrame(() => {
       overlay.classList.add('is-hidden')
-      removeTimer = window.setTimeout(() => overlay.remove(), 480)
+      removeTimer = window.setTimeout(() => overlay.remove(), 340)
     })
     return () => {
       window.cancelAnimationFrame(frame)
