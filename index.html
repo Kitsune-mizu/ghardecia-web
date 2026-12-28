@@ -13,6 +13,101 @@
         document.documentElement.style.colorScheme = 'light'
       })()
     </script>
+    <style>
+      html, body {
+        min-height: 100%;
+        margin: 0;
+        background: #faf8f4;
+      }
+      html[data-ghardecia-theme="green"],
+      html[data-ghardecia-theme="green"] body {
+        background: #f4faf6;
+      }
+      #app-boot-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 24px;
+        background: #faf8f4;
+        color: #907052;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 420ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 420ms;
+        will-change: opacity;
+      }
+      #app-boot-overlay.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      #app-boot-overlay .app-boot-mark {
+        width: 54px;
+        height: 54px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #d8c8b4;
+        border-radius: 50%;
+        background: #f6f0e7;
+        color: #8a684a;
+        font-size: 26px;
+      }
+      #app-boot-overlay .app-boot-word {
+        color: #4b392b;
+        font-family: Georgia, serif;
+        font-size: 24px;
+        font-weight: 600;
+      }
+      #app-boot-overlay .app-boot-spinner {
+        width: 19px;
+        height: 19px;
+        border: 2px solid #e6ddd0;
+        border-top-color: #a78362;
+        border-radius: 50%;
+        animation: app-boot-spin 900ms linear infinite;
+      }
+      #app-boot-overlay small {
+        color: #9a8a79;
+        font-family: Arial, sans-serif;
+        font-size: 10px;
+        letter-spacing: .035em;
+        text-align: center;
+      }
+      html[data-ghardecia-theme="green"] #app-boot-overlay {
+        background: #f4faf6;
+        color: #52905c;
+      }
+      html[data-ghardecia-theme="green"] #app-boot-overlay .app-boot-mark {
+        border-color: #b4d8bb;
+        background: #e7f6ea;
+        color: #4a8a54;
+      }
+      html[data-ghardecia-theme="green"] #app-boot-overlay .app-boot-word {
+        color: #2b4b2f;
+      }
+      html[data-ghardecia-theme="green"] #app-boot-overlay .app-boot-spinner {
+        border-color: #dceee0;
+        border-top-color: #62a76d;
+      }
+      html[data-ghardecia-theme="green"] #app-boot-overlay small {
+        color: #799a7f;
+      }
+      @keyframes app-boot-spin {
+        to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #app-boot-overlay,
+        #app-boot-overlay .app-boot-spinner {
+          transition: none;
+          animation: none;
+        }
+      }
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#faf8f4" />
     <meta name="description" content="Ghardecia Bakery menyajikan roti lembut bertabur keju dan donat dengan aneka topping seperti meses, cokelat, kacang, dan gula salju, serta pilihan krim matcha dan kopi." />
@@ -22,6 +117,12 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <div id="app-boot-overlay" role="status" aria-live="polite">
+      <div class="app-boot-mark" aria-hidden="true">✳</div>
+      <span class="app-boot-word">ghardecia</span>
+      <span class="app-boot-spinner" aria-hidden="true"></span>
+      <small>Menyiapkan pengalaman terbaik untukmu</small>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
