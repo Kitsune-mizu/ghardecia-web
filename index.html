@@ -24,6 +24,10 @@
         overflow-y: scroll;
         scrollbar-gutter: stable;
       }
+      html::-webkit-scrollbar {
+        width: 15px;
+        height: 15px;
+      }
       html.app-booting {
         overflow-y: scroll !important;
         scrollbar-color: transparent transparent;
@@ -41,12 +45,19 @@
       }
       #app-boot-overlay {
         position: fixed;
-        inset: 0;
+        top: 0;
+        left: 0;
+        right: auto;
+        bottom: auto;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
         z-index: 2147483647;
         display: grid;
         place-items: center;
         padding: 24px;
         box-sizing: border-box;
+        overflow: hidden;
         background: #faf8f4;
         color: #907052;
         opacity: 1;
