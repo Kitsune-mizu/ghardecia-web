@@ -11064,3 +11064,27 @@ button:focus-visible {
 :root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-form .input-with-icon:focus-within {
   background: #e5f0e6;
 }
+
+/* Final high-specificity reset for green-theme login field borders. */
+:root[data-ghardecia-theme="green"] .app-shell.app-shell-login .auth-standalone-shell .auth-form .input-with-icon,
+:root[data-ghardecia-theme="green"] .app-shell.app-shell-login .auth-standalone-shell .auth-form .input-with-icon:hover,
+:root[data-ghardecia-theme="green"] .app-shell.app-shell-login .auth-standalone-shell .auth-form .input-with-icon:focus-within {
+  border: none !important;
+  border-width: 0 !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
+:root[data-ghardecia-theme="green"] .app-shell.app-shell-login .auth-standalone-shell .auth-form .input-with-icon input,
+:root[data-ghardecia-theme="green"] .app-shell.app-shell-login .auth-standalone-shell .auth-form .input-with-icon input:hover,
+:root[data-ghardecia-theme="green"] .app-shell.app-shell-login .auth-standalone-shell .auth-form .input-with-icon input:focus,
+:root[data-ghardecia-theme="green"] .app-shell.app-shell-login .auth-standalone-shell .auth-form .input-with-icon input:focus-visible {
+  border: none !important;
+  border-width: 0 !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
