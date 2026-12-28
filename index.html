@@ -38,6 +38,8 @@
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
+        touch-action: none;
+        overscroll-behavior: none;
         transition: opacity 420ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 420ms;
         will-change: opacity;
       }
@@ -164,6 +166,18 @@
       <span class="app-boot-spinner" aria-hidden="true"></span>
       <small>Menyiapkan pengalaman terbaik untukmu</small>
     </div>
+    <script>
+      (() => {
+        const overlay = document.getElementById('app-boot-overlay')
+        if (!overlay) return
+        const blockBackgroundScroll = (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+        overlay.addEventListener('wheel', blockBackgroundScroll, { passive: false })
+        overlay.addEventListener('touchmove', blockBackgroundScroll, { passive: false })
+      })()
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
