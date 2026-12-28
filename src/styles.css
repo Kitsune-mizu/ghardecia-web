@@ -10934,8 +10934,18 @@ button:focus-visible {
   background: linear-gradient(115deg, #eee9e2 12%, #f1ede6 38%, #ebe5dc 62%, #eee9e2 88%);
   background-size: 190% 100%;
   animation: ghardecia-image-shimmer 1.9s ease-in-out infinite;
-  transition: opacity 300ms ease;
+  transition: opacity 560ms cubic-bezier(.22, 1, .36, 1);
+  will-change: opacity;
   pointer-events: none;
+}
+
+.image-loading-frame.is-loaded .image-loading-skeleton {
+  opacity: 0;
+  animation: none;
+}
+
+.image-loading-frame.is-loaded .image-loading-skeleton > span {
+  animation: none;
 }
 
 .image-loading-skeleton > span {
