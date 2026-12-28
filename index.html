@@ -47,43 +47,73 @@
         pointer-events: none;
       }
       #app-boot-overlay .app-boot-mark {
-        width: 54px;
-        height: 54px;
+        width: 58px;
+        height: 58px;
+        flex: 0 0 58px;
         display: grid;
         place-items: center;
-        border: 1px solid #d8c8b4;
+        border: 1px solid #cbb69d;
         border-radius: 50%;
         background: #f6f0e7;
         color: #8a684a;
-        font-size: 26px;
+      }
+      #app-boot-overlay .app-boot-mark svg {
+        display: block;
+        width: 26px;
+        height: 26px;
+        flex: 0 0 26px;
       }
       #app-boot-overlay .app-boot-word {
+        display: flex;
+        width: 150px;
+        height: 30px;
+        flex: 0 0 30px;
+        align-items: center;
+        justify-content: center;
+        margin: 2px 0 0;
         color: #4b392b;
-        font-family: Georgia, serif;
+        font-family: 'Playfair Display', Georgia, serif;
         font-size: 24px;
         font-weight: 600;
+        line-height: 30px;
+        letter-spacing: .015em;
+        white-space: nowrap;
+        font-synthesis: none;
       }
       #app-boot-overlay .app-boot-spinner {
-        width: 19px;
-        height: 19px;
+        display: block;
+        width: 20px;
+        height: 20px;
+        flex: 0 0 20px;
+        margin-top: 3px;
         border: 2px solid #e6ddd0;
         border-top-color: #a78362;
         border-radius: 50%;
+        box-sizing: border-box;
         animation: app-boot-spin 900ms linear infinite;
       }
       #app-boot-overlay small {
+        display: flex;
+        width: min(280px, 100%);
+        min-height: 14px;
+        flex: 0 0 14px;
+        align-items: center;
+        justify-content: center;
+        margin-top: 1px;
         color: #9a8a79;
-        font-family: Arial, sans-serif;
+        font-family: 'DM Sans', Arial, sans-serif;
         font-size: 10px;
+        line-height: 14px;
         letter-spacing: .035em;
         text-align: center;
+        white-space: nowrap;
       }
       html[data-ghardecia-theme="green"] #app-boot-overlay {
         background: #f4faf6;
         color: #52905c;
       }
       html[data-ghardecia-theme="green"] #app-boot-overlay .app-boot-mark {
-        border-color: #b4d8bb;
+        border-color: #9dcba6;
         background: #e7f6ea;
         color: #4a8a54;
       }
@@ -118,7 +148,18 @@
   </head>
   <body>
     <div id="app-boot-overlay" role="status" aria-live="polite">
-      <div class="app-boot-mark" aria-hidden="true">✳</div>
+      <div class="app-boot-mark" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 22 16 8" />
+          <path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" />
+          <path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" />
+          <path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" />
+          <path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4" />
+          <path d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0" />
+          <path d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0" />
+          <path d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0" />
+        </svg>
+      </div>
       <span class="app-boot-word">ghardecia</span>
       <span class="app-boot-spinner" aria-hidden="true"></span>
       <small>Menyiapkan pengalaman terbaik untukmu</small>
