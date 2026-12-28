@@ -110,7 +110,7 @@ export function ImageWithPlaceholder({
     src,
     status: 'loading',
   }))
-  const status = imageState.src === src ? imageState.status : 'loading'
+  const status = !src ? 'error' : imageState.src === src ? imageState.status : 'loading'
 
   return (
     <div
@@ -154,7 +154,7 @@ export function ImageWithPlaceholder({
 }
 
 export function ProductImage({ value, alt, loading }: { value: string; alt: string; loading?: 'eager' | 'lazy' }) {
-  const source = productImageSource(value)
+  const source = typeof value === 'string' && value.trim() ? productImageSource(value) : ''
   return (
     <ImageWithPlaceholder
       src={source}
