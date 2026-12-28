@@ -10931,9 +10931,9 @@ button:focus-visible {
   z-index: 1;
   inset: 0;
   overflow: hidden;
-  background: linear-gradient(115deg, #eee6da 12%, #f8f3eb 38%, #e9dfd1 62%, #eee6da 88%);
-  background-size: 220% 100%;
-  animation: ghardecia-image-shimmer 1.45s ease-in-out infinite;
+  background: linear-gradient(115deg, #eee9e2 12%, #f1ede6 38%, #ebe5dc 62%, #eee9e2 88%);
+  background-size: 190% 100%;
+  animation: ghardecia-image-shimmer 1.9s ease-in-out infinite;
   transition: opacity 300ms ease;
   pointer-events: none;
 }
@@ -10941,9 +10941,9 @@ button:focus-visible {
 .image-loading-skeleton > span {
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.48) 48%, transparent 76%);
+  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.18) 48%, transparent 76%);
   transform: translateX(-100%);
-  animation: ghardecia-image-sweep 1.65s ease-in-out infinite;
+  animation: ghardecia-image-sweep 2.1s ease-in-out infinite;
 }
 
 .image-loading-fallback,
