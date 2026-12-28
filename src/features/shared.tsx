@@ -23,7 +23,7 @@ export function ThemeToggle() {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.ghardeciaTheme = theme
-    document.documentElement.style.colorScheme = 'light'
+    document.documentElement.style.colorScheme = theme === 'green' ? 'dark' : 'light'
   }, [theme])
 
   const toggleTheme = () => {
