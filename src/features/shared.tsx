@@ -86,28 +86,82 @@ export function ValueItem({ icon: Icon, title, description }: { icon: LucideIcon
   return <div className="value-item"><span className="value-icon"><Icon size={19} strokeWidth={1.7} /></span><div><strong>{title}</strong><small>{description}</small></div></div>
 }
 
-export function ProductImage({ value, alt, loading }: { value: string; alt: string; loading?: 'eager' | 'lazy' }) {
-  const source = productImageSource(value)
-  const [failedSource, setFailedSource] = useState<string | null>(null)
 
-  if (failedSource === source) {
-    return (
-      <div className="product-image-fallback" role="img" aria-label={`Foto produk ${alt} tidak tersedia`}>
-        <span className="product-image-fallback-mark"><Wheat size={31} strokeWidth={1.35} /></span>
-        <span className="product-image-fallback-word">ghardecia</span>
-        <span className="product-image-fallback-caption">BAKERY</span>
-      </div>
-    )
-  }
+type ImageLoadingState = 'loading' | 'loaded' | 'error'
+
+export function ImageWithPlaceholder({
+  src,
+  alt,
+  loading = 'lazy',
+  fetchPriority = 'auto',
+  className = '',
+  fallbackLabel = 'Gambar belum tersedia',
+  fallbackVariant = 'brand',
+}: {
+  src: string
+  alt: string
+  loading?: 'eager' | 'lazy'
+  fetchPriority?: 'high' | 'low' | 'auto'
+  className?: string
+  fallbackLabel?: string
+  fallbackVariant?: 'brand' | 'product'
+}) {
+  const [imageState, setImageState] = useState<{ src: string; status: ImageLoadingState }>(() => ({
+    src,
+    status: 'loading',
+  }))
+  const status = imageState.src === src ? imageState.status : 'loading'
 
   return (
-    <img
+    <div
+      className={`image-loading-frame ${className} ${status === 'loaded' ? 'is-loaded' : ''} ${status === 'error' ? 'is-failed' : ''}`}
+      aria-busy={status === 'loading'}
+    >
+      {status === 'loading' && (
+        <span className="image-loading-skeleton" aria-hidden="true">
+          <span />
+        </span>
+      )}
+      {status === 'error' ? (
+        fallbackVariant === 'product' ? (
+          <div className="product-image-fallback" role="img" aria-label={fallbackLabel}>
+            <span className="product-image-fallback-mark"><Wheat size={31} strokeWidth={1.35} /></span>
+            <span className="product-image-fallback-word">ghardecia</span>
+            <span className="product-image-fallback-caption">BAKERY</span>
+          </div>
+        ) : (
+          <div className="image-loading-fallback" role="img" aria-label={fallbackLabel}>
+            <span className="image-loading-fallback-mark"><Wheat size={30} strokeWidth={1.35} /></span>
+            <strong>ghardecia</strong>
+            <small>FOTO BELUM TERSEDIA</small>
+          </div>
+        )
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          loading={loading}
+          decoding="async"
+          fetchPriority={fetchPriority}
+          referrerPolicy="no-referrer"
+          className={status === 'loaded' ? 'is-image-loaded' : ''}
+          onLoad={() => setImageState({ src, status: 'loaded' })}
+          onError={() => setImageState({ src, status: 'error' })}
+        />
+      )}
+    </div>
+  )
+}
+
+export function ProductImage({ value, alt, loading }: { value: string; alt: string; loading?: 'eager' | 'lazy' }) {
+  const source = productImageSource(value)
+  return (
+    <ImageWithPlaceholder
       src={source}
       alt={alt}
       loading={loading ?? 'lazy'}
-      decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailedSource(source)}
+      fallbackVariant="product"
+      fallbackLabel={`Foto produk ${alt} tidak tersedia`}
     />
   )
 }

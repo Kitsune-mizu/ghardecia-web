@@ -8,7 +8,7 @@ import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { shortOrderId } from './lib/format'
 import { productImageSource } from './lib/secure-media'
 import { type CartLine, type Product, type Profile } from './types'
-import { AdminTopbar, ConfirmDialog, ThemeToggle, ValueItem, ProductCard } from './features/shared'
+import { AdminTopbar, ConfirmDialog, ThemeToggle, ValueItem, ProductCard, ImageWithPlaceholder } from './features/shared'
 import { LoginPage } from './features/auth'
 import { CartDrawer, CheckoutModal } from './features/cart'
 import { OrdersPage } from './features/orders'
@@ -573,7 +573,7 @@ function App() {
                 <div className="hero-trust"><div className="trust-avatars"><span>G</span><span>B</span><span>♡</span></div><div><strong>Small batch, big love</strong><small>Dibuat segar untuk setiap momen</small></div></div>
               </div>
               <div className="hero-visual">
-                <div className="hero-image-wrap"><img src={productImageSource("ghardecia-asset:19777b64-8a59-4101-8997-1b1eb59be950")} alt="Aneka roti lembut Ghardecia dengan topping pilihan" loading="eager" decoding="async" fetchPriority="high" /></div>
+                <div className="hero-image-wrap"><ImageWithPlaceholder src={productImageSource("ghardecia-asset:19777b64-8a59-4101-8997-1b1eb59be950")} alt="Aneka roti lembut Ghardecia dengan topping pilihan" loading="eager" fetchPriority="high" fallbackLabel="Foto utama Ghardecia belum tersedia" /></div>
                 <div className="hero-sticker"><span>BAKED</span><strong>with</strong><span>♡ LOVE ♡</span></div>
                 <div className="hero-float-card"><span className="float-card-icon"><Star size={14} fill="currentColor" /></span><div><strong>Freshly made</strong><small>Setiap hari untukmu</small></div></div>
                 <span className="hero-spark hero-spark-one">✳</span><span className="hero-spark hero-spark-two">✳</span>
@@ -622,7 +622,7 @@ function App() {
             </section>
 
             <section className="story-section reveal" id="story">
-              <div className="story-image"><img src={productImageSource("ghardecia-asset:b3e40ce6-b6be-412c-b9af-5166e6fef4d7")} alt="Roti lembut Ghardecia dengan taburan keju melimpah" loading="lazy" decoding="async" /><span className="story-image-tag">A LITTLE HAPPINESS</span></div>
+              <div className="story-image"><ImageWithPlaceholder src={productImageSource("ghardecia-asset:b3e40ce6-b6be-412c-b9af-5166e6fef4d7")} alt="Roti lembut Ghardecia dengan taburan keju melimpah" loading="lazy" fallbackLabel="Foto cerita Ghardecia belum tersedia" /><span className="story-image-tag">A LITTLE HAPPINESS</span></div>
               <div className="story-copy"><div className="eyebrow"><span /> OUR LITTLE STORY</div><h2>Roti lembut dan donat,<br /><em>penuh topping favorit.</em></h2><p>Dari roti empuk bertabur keju hingga donat dengan pilihan meses, cokelat, kacang, dan gula salju, dilengkapi pilihan krim matcha dan kopi. Setiap sajian dibuat dengan tekstur lembut dan topping melimpah agar setiap gigitan terasa istimewa.</p><div className="signature">Made with love <span>♡</span></div><button className="text-link" onClick={() => navigateToSection('catalog')}>Temukan menu kami <ArrowUpRight size={15} /></button></div>
             </section>
 
@@ -647,7 +647,6 @@ function App() {
                 <span className="brand-mark"><Wheat size={20} strokeWidth={1.6} /></span>
                 <span className="brand-word"><strong>ghardecia</strong><small>BAKERY</small></span>
               </div>
-              <ThemeToggle />
               <button
                 type="button"
                 className="auth-standalone-back"
