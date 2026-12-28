@@ -11036,3 +11036,31 @@ button:focus-visible {
   outline: 0 !important;
   box-shadow: none !important;
 }
+
+/* Auth login fields: borderless surfaces with a soft focus state. */
+.auth-standalone-shell .auth-form .input-with-icon,
+.auth-standalone-shell .auth-form .input-with-icon:hover,
+.auth-standalone-shell .auth-form .input-with-icon:focus-within {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: #f3efe8;
+  transition: background-color 180ms ease;
+}
+
+.auth-standalone-shell .auth-form .input-with-icon:focus-within {
+  background: #eee7dc;
+}
+
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-form .input-with-icon,
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-form .input-with-icon:hover,
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-form .input-with-icon:focus-within {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: #edf5ee;
+}
+
+:root[data-ghardecia-theme="green"] .auth-standalone-shell .auth-form .input-with-icon:focus-within {
+  background: #e5f0e6;
+}
