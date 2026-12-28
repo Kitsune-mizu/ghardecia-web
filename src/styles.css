@@ -11221,3 +11221,83 @@ button:focus-visible {
   box-sizing: border-box;
 }
 /* === END PRODUCT CARD IMAGE CONTAINMENT FIX === */
+
+/* Admin product management uses ProductImage -> .image-loading-frame.
+   Constrain the wrapper itself so global image-frame sizing cannot expand the row. */
+.admin-product-list > .admin-product-row {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.admin-product-list > .admin-product-row > .image-loading-frame {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 54px;
+  min-width: 54px;
+  min-height: 54px;
+  max-width: 54px;
+  max-height: 54px;
+  flex: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 4px;
+  isolation: isolate;
+}
+
+.admin-product-list > .admin-product-row > .image-loading-frame > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+}
+
+.admin-product-list > .admin-product-row > .image-loading-frame > .product-image-fallback,
+.admin-product-list > .admin-product-row > .image-loading-frame > .image-loading-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.admin-product-list > .admin-product-row > .admin-product-info {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-product-list > .admin-product-row > .admin-product-actions {
+  flex: none;
+  justify-self: end;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .admin-product-list > .admin-product-row {
+    grid-template-columns: 43px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 10px;
+  }
+
+  .admin-product-list > .admin-product-row > .image-loading-frame {
+    width: 43px;
+    height: 43px;
+    min-width: 43px;
+    min-height: 43px;
+    max-width: 43px;
+    max-height: 43px;
+  }
+
+  .admin-product-list > .admin-product-row > .admin-product-actions {
+    gap: 4px;
+  }
+}
+/* === END ADMIN PRODUCT MANAGEMENT THUMBNAIL FIX === */
