@@ -23,14 +23,14 @@ export function ThemeToggle() {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.ghardeciaTheme = theme
-    document.documentElement.style.colorScheme = theme === 'green' ? 'dark' : 'light'
+    document.documentElement.style.colorScheme = 'light'
   }, [theme])
 
   const toggleTheme = () => {
     const next: GhardeciaTheme = theme === 'green' ? 'warm' : 'green'
     setTheme(next)
     document.documentElement.dataset.ghardeciaTheme = next
-    document.documentElement.style.colorScheme = next === 'green' ? 'dark' : 'light'
+    document.documentElement.style.colorScheme = 'light'
     try {
       window.localStorage.setItem('ghardecia_theme', next)
     } catch {
