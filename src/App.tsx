@@ -177,7 +177,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!authReady || !bootMinimumElapsed) return
+    if (!authReady || !bootMinimumElapsed || productsLoading) return
     const overlay = document.getElementById('app-boot-overlay')
     if (!overlay) return
     let removeTimer = 0
@@ -189,7 +189,7 @@ function App() {
       window.cancelAnimationFrame(frame)
       if (removeTimer) window.clearTimeout(removeTimer)
     }
-  }, [authReady, bootMinimumElapsed])
+  }, [authReady, bootMinimumElapsed, productsLoading])
 
   useEffect(() => {
     let alive = true
